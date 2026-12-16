@@ -1,1 +1,0 @@
-python3 coletar_catalogo.py
