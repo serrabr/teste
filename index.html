@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Descubra filmes e séries em um catálogo feito para sua próxima maratona."
+    />
+    <meta name="theme-color" content="#101114" />
+    <title>Vitrine — filmes e séries</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Vitrine, início">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>vitrine<span class="brand-period">.</span></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a class="nav-link is-active" href="#inicio">Início</a>
+        <a class="nav-link" href="#catalogo" data-nav-type="filme">Filmes</a>
+        <a class="nav-link" href="#catalogo" data-nav-type="serie">Séries</a>
+      </nav>
+
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"></circle>
+          <path d="m16 16 4.5 4.5"></path>
+        </svg>
+        <input id="search" type="search" placeholder="Buscar títulos..." autocomplete="off" />
+        <span class="search-shortcut" aria-hidden="true">⌘ K</span>
+      </label>
+      <button class="mobile-search" id="mobile-search" aria-label="Buscar títulos">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"></circle>
+          <path d="m16 16 4.5 4.5"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero" id="inicio" aria-labelledby="hero-title">
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orb"></div>
+          <div class="hero-silhouette"></div>
+          <div class="hero-sun"></div>
+          <div class="hero-grain"></div>
+        </div>
+        <div class="hero-content">
+          <div class="eyebrow"><span class="eyebrow-line"></span> SUA PRÓXIMA HISTÓRIA COMEÇA AQUI</div>
+          <p class="hero-kicker">DESTAQUE DA SEMANA</p>
+          <h1 id="hero-title">Além do<br /><span>Horizonte</span></h1>
+          <p class="hero-description">
+            Quando o último trem parte, Maya descobre que alguns caminhos só aparecem
+            quando a gente decide se perder.
+          </p>
+          <div class="hero-meta">
+            <span>2025</span><span class="meta-dot"></span><span>Drama</span>
+            <span class="meta-dot"></span><span>1h 48min</span>
+            <span class="rating"><span aria-hidden="true">★</span> 8,4</span>
+          </div>
+          <a class="button button-primary" href="#catalogo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+            Explorar catálogo
+          </a>
+        </div>
+        <div class="hero-index" aria-hidden="true"><span>01</span> / 10</div>
+        <div class="hero-caption" aria-hidden="true">UMA HISTÓRIA ORIGINAL</div>
+      </section>
+
+      <section class="catalog-section" id="catalogo" aria-labelledby="catalog-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">ESCOLHA SEU PRÓXIMO FAVORITO</p>
+            <h2 id="catalog-title">Explore o catálogo<span class="brand-period">.</span></h2>
+          </div>
+          <div class="catalog-count" id="catalog-count" aria-live="polite"></div>
+        </div>
+
+        <div class="catalog-toolbar">
+          <div class="type-tabs" role="group" aria-label="Filtrar por tipo">
+            <button class="type-tab is-selected" data-type="todos" aria-pressed="true">Tudo</button>
+            <button class="type-tab" data-type="filme" aria-pressed="false">Filmes</button>
+            <button class="type-tab" data-type="serie" aria-pressed="false">Séries</button>
+          </div>
+          <label class="genre-select">
+            <span class="sr-only">Filtrar por gênero</span>
+            <select id="genre-filter">
+              <option value="todos">Todos os gêneros</option>
+              <option value="Aventura">Aventura</option>
+              <option value="Comédia">Comédia</option>
+              <option value="Drama">Drama</option>
+              <option value="Fantasia">Fantasia</option>
+              <option value="Mistério">Mistério</option>
+              <option value="Ficção científica">Ficção científica</option>
+            </select>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
+          </label>
+        </div>
+
+        <div class="movie-grid" id="movie-grid" aria-live="polite"></div>
+        <div class="empty-state" id="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">⌕</span>
+          <h3>Nenhum título por aqui</h3>
+          <p>Tente buscar por outro nome ou escolha um gênero diferente.</p>
+          <button class="text-button" id="clear-filters">Limpar filtros</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#inicio">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>vitrine<span class="brand-period">.</span></span>
+      </a>
+      <p>Um catálogo para quem ama boas histórias.</p>
+      <span class="footer-note">Conteúdo demonstrativo · 2025</span>
+    </footer>
+
+    <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="dialog-title">
+      <button class="dialog-close" id="dialog-close" aria-label="Fechar detalhes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+      </button>
+      <div class="dialog-poster" id="dialog-poster" aria-hidden="true"></div>
+      <div class="dialog-content">
+        <p class="dialog-kicker" id="dialog-kicker"></p>
+        <h2 id="dialog-title"></h2>
+        <div class="dialog-meta" id="dialog-meta"></div>
+        <p class="dialog-description" id="dialog-description"></p>
+        <p class="demo-note">Detalhes de demonstração — sem reprodução de conteúdo.</p>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
