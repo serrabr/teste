@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#eee7e4">
-  <meta name="description" content="Filmes e séries em uma experiência moderna e elegante.">
-  <title>FILMY — Filmes e Séries</title>
+  <meta name="description" content="Filmes, séries, novelas e TV ao vivo em uma experiência moderna e elegante.">
+  <title>FILMY — Filmes, Séries, Novelas e TV ao Vivo</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="styles.css?v=20261217-mobile4">
+  <link rel="stylesheet" href="styles.css?v=20261217-catalog1">
 </head>
 <body>
   <main class="stage">
@@ -18,6 +18,8 @@
         <nav class="topnav" aria-label="Navegação principal">
           <button class="nav-link active" data-view="movies">Filmes</button>
           <button class="nav-link" data-view="series">Séries</button>
+          <button class="nav-link" data-view="novelas">Novelas</button>
+          <button class="nav-link" data-view="live">Ao Vivo</button>
         </nav>
         <div class="top-actions">
           <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar filmes e séries..." autocomplete="off"></label>
@@ -29,6 +31,8 @@
       <aside class="sidebar" aria-label="Atalhos">
         <button class="side-button selected" data-view="movies" title="Filmes">▣</button>
         <button class="side-button" data-view="series" title="Séries">▤</button>
+        <button class="side-button" data-view="novelas" title="Novelas">▥</button>
+        <button class="side-button" data-view="live" title="Ao Vivo">◉</button>
         <button class="side-button" id="continue-shortcut" title="Continuar assistindo">▷</button>
       </aside>
 
@@ -50,7 +54,7 @@
       <section class="content-area">
         <div class="section-heading">
           <div><p class="eyebrow" id="section-kicker">SELEÇÃO PARA VOCÊ</p><h2 id="section-title">Em destaque</h2></div>
-          <div class="view-tools"><span id="result-count"></span><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select><select id="year-filter" aria-label="Filtrar ano"><option value="">Todos os anos</option></select><select id="sort" aria-label="Ordenar"><option value="default">Recomendados</option><option value="az">A–Z</option><option value="year">Mais recentes</option><option value="rating">Melhor avaliação</option></select></div>
+          <div class="view-tools"><span id="result-count"></span><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select><select id="year-filter" aria-label="Filtrar ano"><option value="">Todos os anos</option></select><select id="sort" aria-label="Ordenar"><option value="az">A–Z</option><option value="year" selected>Mais recentes</option><option value="rating">Melhor avaliação</option></select></div>
         </div>
         <div id="shelves"></div>
         <div class="load-row"><span id="load-status"></span></div>
@@ -81,6 +85,7 @@
       <p class="player-note">Se o conteúdo não iniciar, o servidor de origem pode estar indisponível ou bloquear a reprodução neste navegador.</p>
     </section>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
