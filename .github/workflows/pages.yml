@@ -22,10 +22,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Preparar GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Preparar arquivos do site
+        run: |
+          mkdir public
+          cp index.html styles.css app.js public/
       - name: Montar artefato do site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "./public"
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
