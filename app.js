@@ -3,7 +3,8 @@
   const movieFiles = ["FILMES/filmes_part01.m3u","FILMES/filmes_part02.m3u","FILMES/filmes_part03.m3u"];
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",movies:[],episodes:[],movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"year",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",movies:[],episodes:[],seriesIndex:null,movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"year",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -17,7 +18,12 @@
     }return out;
   }
   async function loadFile(path){const r=await fetch(ROOT+path);if(!r.ok)throw new Error("Falha ao carregar "+path);return parseM3U(await r.text());}
-  async function loadAllFiles(files){const results=await Promise.all(files.map(loadFile));return results.flat();}
+  async function loadAllFiles(files,concurrency=3){
+    const results=new Array(files.length);let next=0;
+    async function worker(){while(true){const i=next++;if(i>=files.length)return;results[i]=await loadFile(files[i]);}}
+    await Promise.all(Array.from({length:Math.min(concurrency,files.length)},worker));
+    return results.flat();
+  }
   async function loadMeta(path,map){
     try{
       const r=await fetch(ROOT+path);if(!r.ok)return;const txt=await r.text();
@@ -39,13 +45,15 @@
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
   function seriesGroups(){
+    if(state.seriesIndex)return state.seriesIndex;
     const map=new Map();
     for(const ep of state.episodes){
       const m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:ep.title).trim(),key=norm(base);
       if(!map.has(key))map.set(key,{key,title:base,logo:ep.logo,episodes:[],group:ep.group});
       map.get(key).episodes.push({...ep,season:m?+m[2]:1,number:m?+m[3]:map.get(key).episodes.length+1});
     }
-    return [...map.values()].map(s=>{s.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);return s;});
+    state.seriesIndex=[...map.values()].map(s=>{s.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);return s;});
+    return state.seriesIndex;
   }
   function setHero(item,isSeries){
     if(!item)return;const meta=metadata(item,isSeries);
@@ -89,10 +97,12 @@
   }
   function numericPagination(totalPages){
     if(totalPages<=1)return "";
-    let pages=[];
-    for(let n=1;n<=totalPages;n++){
-      if(totalPages<=9||n===1||n===totalPages||Math.abs(n-state.page)<=2)pages.push(n);
-      else if(pages[pages.length-1]!=="…")pages.push("…");
+    const pages=[];
+    if(totalPages<=9){for(let n=1;n<=totalPages;n++)pages.push(n);}
+    else {
+      const keep=new Set([1,2,totalPages-1,totalPages,state.page-2,state.page-1,state.page,state.page+1,state.page+2]);
+      let previous=0;
+      [...keep].filter(n=>n>=1&&n<=totalPages).sort((a,b)=>a-b).forEach(n=>{if(previous&&n-previous>1)pages.push("…");pages.push(n);previous=n;});
     }
     return '<nav class="pagination" aria-label="Paginação">'+pages.map(n=>n==="…"?'<span class="page-ellipsis">…</span>':'<button class="page-number '+(n===state.page?'active':'')+'" data-page="'+n+'" aria-current="'+(n===state.page?'page':'false')+'">'+n+'</button>').join("")+'</nav>';
   }
@@ -166,8 +176,8 @@
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="year";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
-    if(view==="series"&&!state.episodes.length){$("#load-status").textContent="Carregando todas as séries…";state.episodes=await loadAllFiles(seriesFiles);await loadMeta("detalhes_series.txt",state.seriesMeta);}
-    if(view==="movies"&&!state.movies.length){$("#load-status").textContent="Carregando todos os filmes…";state.movies=await loadAllFiles(movieFiles);}
+    if(view==="series"&&!state.episodes.length){$("#load-status").textContent="Carregando séries em lotes…";state.episodes=await loadAllFiles(seriesFiles,3);await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesIndex=null;}
+    if(view==="movies"&&!state.movies.length){$("#load-status").textContent="Carregando todos os filmes…";state.movies=await loadAllFiles(movieFiles,2);}
     const items=allItems();populateFilters(items,view==="series");render();
     const first=sortedItems(items,view==="series")[0];if(first)setHero(first,view==="series");
   }
@@ -175,7 +185,7 @@
   $("#sort").onchange=e=>{state.sort=e.target.value;state.page=1;render(true);};
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#year-filter").onchange=e=>{state.year=e.target.value;state.categoryView="";state.page=1;render(true);};
-  $("#search").oninput=e=>{state.query=e.target.value.trim();state.page=1;state.categoryView="";render(true);};
+  $("#search").oninput=e=>{const value=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.query=value;state.page=1;state.categoryView="";render(true);},220);};
   $("#search-toggle").onclick=()=>{$(".searchbox").style.display="flex";$("#search").focus();};
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
