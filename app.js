@@ -324,10 +324,10 @@
     if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&window.Hls.isSupported()){
       liveHls=new window.Hls({manifestLoadingTimeOut:10000,levelLoadingTimeOut:10000});
       liveHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
-      liveHls.loadSource(channel.url);liveHls.attachMedia(video);
+      liveHls.loadSource(proxiedMediaUrl(channel.url));liveHls.attachMedia(video);
       liveHls.on(window.Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
     }else{
-      video.src=channel.url;video.load();video.play().catch(()=>{});
+      video.src=proxiedMediaUrl(channel.url);video.load();video.play().catch(()=>{});
     }
     liveCheckTimer=setTimeout(()=>{if(token===livePlaybackToken&&!liveStarted)failed();},15000);
   }
@@ -428,12 +428,29 @@
     previous.disabled=!enabled||episodeIndex<=0;
     next.disabled=!enabled||episodeIndex>=episodeQueue.length-1;
   }
+  const DBONLINE_PLAYER_PROXY="https://dbonline-player.serrabrkalli.workers.dev";
+  const ENCONTREAQUIX_PLAYER_PROXY="https://encontreaquix-player.serrabrkalli.workers.dev";
+  function proxiedMediaUrl(original){
+    try{
+      const source=new URL(original);
+      if(source.protocol!=="http:")return original;
+      if(source.hostname==="dbonline.tech-cdn.top"&&/^\/(?:movie|series)\//.test(source.pathname)){
+        return DBONLINE_PLAYER_PROXY+source.pathname+source.search;
+      }
+      if(source.hostname==="feliznatalxp.live"){
+        const isVod=/^\/(?:movie|series)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv)$/i.test(source.pathname);
+        const isChannel=/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[0-9]+\.ts$/i.test(source.pathname);
+        if(isVod||isChannel)return ENCONTREAQUIX_PLAYER_PROXY+source.pathname+source.search;
+      }
+    }catch{}
+    return original;
+  }
   let hlsInstance=null;
   function setVideoSource(url,video=$("#video-player")){
     const v=video;
     if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}
     if(/\.m3u8(?:$|\?)/i.test(url)&&window.Hls&&window.Hls.isSupported()){
-      hlsInstance=new window.Hls();hlsInstance.loadSource(url);hlsInstance.attachMedia(v);
+      hlsInstance=new window.Hls();hlsInstance.loadSource(proxiedMediaUrl(url));hlsInstance.attachMedia(v);
       hlsInstance.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
     }else{v.src=url;v.load();v.play().catch(()=>{});}
   }
