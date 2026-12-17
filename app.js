@@ -226,6 +226,7 @@
     }
     liveIndex=index;
     const channel=liveQueue[index],video=$("#live-video"),token=++livePlaybackToken;
+    let liveStarted=false;
     liveAttempted.add(index);state.liveUrl=channel.url;state.liveTitle=channel.title;
     stopLiveSource();
     liveStatus(channel.title+" — conectando…");
@@ -243,7 +244,7 @@
         if(next>=0)liveTry(next);
       }else liveStatus("Não foi encontrado um canal disponível nesta lista.");
     };
-    video.onplaying=()=>{if(token!==livePlaybackToken)return;clearTimeout(liveCheckTimer);liveStatus(channel.title);};
+    video.onplaying=()=>{if(token!==livePlaybackToken)return;liveStarted=true;clearTimeout(liveCheckTimer);liveStatus(channel.title);};
     video.onerror=failed;
     if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&window.Hls.isSupported()){
       liveHls=new window.Hls({manifestLoadingTimeOut:10000,levelLoadingTimeOut:10000});
@@ -253,7 +254,7 @@
     }else{
       video.src=channel.url;video.load();video.play().catch(()=>{});
     }
-    liveCheckTimer=setTimeout(()=>{if(token===livePlaybackToken&&video.readyState<2)failed();},15000);
+    liveCheckTimer=setTimeout(()=>{if(token===livePlaybackToken&&!liveStarted)failed();},15000);
   }
   function liveMove(step){
     if(!liveQueue.length)return;
