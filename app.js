@@ -82,11 +82,11 @@
           else group.episodes.push(...part.episodes);
         }
         state.seriesLoadedCount=fileIndex+1;
+        state.seriesIndex=[...state.seriesMap.values()];
+        state.sortedCache.series=null;
+        populateFilters(state.seriesIndex,true);
+        render();
         if(state.seriesLoadedCount===1){
-          state.seriesIndex=[...state.seriesMap.values()];
-          state.sortedCache.series=null;
-          populateFilters(state.seriesIndex,true);
-          render();
           const first=sortedItems(state.seriesIndex,true)[0];
           if(first)setHero(first,true);
         }
@@ -95,6 +95,8 @@
       if(!controller.signal.aborted&&token===viewSwitchToken&&state.view==="series"){
         state.seriesIndex=[...state.seriesMap.values()];
         state.sortedCache.series=null;
+        populateFilters(state.seriesIndex,true);
+        render();
         state.seriesMap=null;
       }
     })();
@@ -251,7 +253,25 @@
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
     try{
       if(view==="series"){
-        if(!state.seriesIndex||state.seriesLoadedCount<seriesFiles.length)await loadSeriesCatalog(token);
+        const existing=state.seriesIndex||[];
+        if(existing.length){
+          populateFilters(existing,true);
+          render();
+          const first=sortedItems(existing,true)[0];
+          if(first)setHero(first,true);
+        }else{
+          $("#load-status").textContent="Preparando catálogo de séries…";
+          render();
+        }
+        if(!state.seriesIndex||state.seriesLoadedCount<seriesFiles.length){
+          loadSeriesCatalog(token).catch(error=>{
+            if(error.name!=="AbortError"&&token===viewSwitchToken){
+              $("#load-status").textContent="Falha ao carregar as séries. Tente novamente.";
+              console.error(error);
+            }
+          });
+        }
+        return;
       }else if(!state.movies.length){
         $("#load-status").textContent="Carregando todos os filmes…";
         if(!moviesLoadPromise)moviesLoadPromise=loadAllFiles(movieFiles,2).then(data=>{state.movies=data;state.sortedCache.movies=null;return data;}).finally(()=>{moviesLoadPromise=null;});
