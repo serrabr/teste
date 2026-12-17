@@ -45,15 +45,15 @@
   }
   function metadata(item,isSeries){const map=isSeries?state.seriesMeta:state.movieMeta;return map.get(norm(item.title))||map.get(norm(item.base||""))||{};}
   function evaluationKey(title){
-    return norm(String(title||"").replace(/\\s*\\(\\d{4}\\)\\s*$/,"").replace(/\\s*,?\\s*\\d{4}\\s*$/,""));
+    return norm(String(title||"").replace(/\s*\(\d{4}\)\s*$/,"").replace(/\s*,?\s*\d{4}\s*$/,""));
   }
   async function loadMovieEvaluation(){
     try{
       const response=await fetch(ROOT+"Avaliação.txt");
       if(!response.ok)throw new Error("Arquivo Avaliação.txt indisponível");
       const text=await response.text(),rank=new Map();
-      for(const line of text.split(/\\r?\\n/)){
-        const match=line.match(/^\\s*(\\d+)\\.\\s*(.+),\\s*(\\d{4})\\s*$/);
+      for(const line of text.split(/\r?\n/)){
+        const match=line.match(/^\s*(\d+)\.\s*(.+),\s*(\d{4})\s*$/);
         if(!match)continue;
         const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
         const key=evaluationKey(title);
