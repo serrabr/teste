@@ -297,3 +297,6 @@
  .series-detail-view .series-episode-list{grid-template-columns:1fr}
  .series-detail-view .series-episode{min-height:59px}
 }
+
+/* Ao abrir uma série/novela, o catálogo dá lugar à página completa */
+#app-shell.series-page-open #hero,#app-shell.series-page-open .content-area,#app-shell.series-page-open>footer{display:none!important}
