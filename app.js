@@ -4,7 +4,7 @@
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
@@ -214,8 +214,9 @@
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
     root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><p class="player-note">Se o canal não iniciar, o servidor de origem pode estar indisponível ou bloquear a reprodução neste navegador.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"><span class="card-play">▶</span></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    if(state.liveUrl){$("#live-player-title").textContent=state.liveTitle;setVideoSource(state.liveUrl,$("#live-video"));}
     root.querySelectorAll("[data-live-category]").forEach(b=>b.addEventListener("click",()=>{state.liveCategory=b.dataset.liveCategory;renderLive();}));
-    root.querySelectorAll("[data-live-url]").forEach(card=>card.addEventListener("click",()=>{const video=$("#live-video");$("#live-player-title").textContent=card.dataset.liveTitle;setVideoSource(card.dataset.liveUrl,video);}));
+    root.querySelectorAll("[data-live-url]").forEach(card=>card.addEventListener("click",()=>{state.liveUrl=card.dataset.liveUrl;state.liveTitle=card.dataset.liveTitle;$("#live-player-title").textContent=state.liveTitle;setVideoSource(state.liveUrl,$("#live-video"));}));
   }
   function render(resetPage){
     if(resetPage)state.page=1;
@@ -301,6 +302,7 @@
     window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
     if(!isSeriesView(view)&&state.seriesController)state.seriesController.abort();
     if($("#live-video")){const liveVideo=$("#live-video");liveVideo.pause();liveVideo.removeAttribute("src");liveVideo.load();}
+    if(view!=="live"){state.liveUrl="";state.liveTitle="";}
     state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.liveCategory="";state.page=1;state.sort="az";
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="az";
     document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
