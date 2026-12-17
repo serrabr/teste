@@ -122,12 +122,10 @@
     const controller=new AbortController();
     state.seriesController=controller;
     const task=(async()=>{
-      if(!state.seriesMetaLoaded){
-        $("#load-status").textContent="Carregando informações das séries…";
-        await loadMeta("detalhes_series.txt",state.seriesMeta);
-        state.seriesMetaLoaded=true;
-      }
-      await loadSeriesEvaluation();
+      const metadataTask=state.seriesMetaLoaded
+        ? Promise.resolve()
+        : loadMeta("detalhes_series.txt",state.seriesMeta).then(()=>{state.seriesMetaLoaded=true;});
+      await Promise.all([metadataTask,loadSeriesEvaluation()]);
       const batch=1800;
       for(let fileIndex=state.seriesLoadedCount;fileIndex<seriesFiles.length;fileIndex++){
         if(controller.signal.aborted||!isSeriesView())return;
@@ -545,9 +543,12 @@
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
-    await loadMeta("detalhes.txt",state.movieMeta);
-    await loadMovieEvaluation();
-    state.movies=await loadAllFiles(movieFiles);
+    const [,,movies]=await Promise.all([
+      loadMeta("detalhes.txt",state.movieMeta),
+      loadMovieEvaluation(),
+      loadAllFiles(movieFiles,3)
+    ]);
+    state.movies=movies;
     populateFilters(state.movies,false);
     render();
     const first=sortedItems(state.movies,false)[0];if(first)setHero(first,false);
