@@ -163,3 +163,10 @@
 .live-channel-card .card-play{opacity:1;transform:translate(-50%,-50%) scale(.82)}
 @media(max-width:900px){.live-channel-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.live-category-bar{gap:7px;margin-bottom:16px}.live-category{padding:9px 13px;font-size:10px}.live-player-inline{padding:9px;margin-bottom:22px}.live-channel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.live-channel-card .card-title{font-size:10px}}
+
+
+/* Navegação entre canais ao vivo */
+.live-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 4px;color:#bcb1ae;font:600 11px 'DM Sans'}
+.live-navigation .episode-nav{min-height:38px;padding:8px 14px}
+.live-navigation span{flex:1;text-align:center}
+@media(max-width:600px){.live-navigation{gap:7px}.live-navigation .episode-nav{padding:8px 9px;font-size:9px;min-height:40px}.live-navigation span{font-size:10px}}
