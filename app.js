@@ -67,7 +67,7 @@
   }
   function makeCard(item,isSeries){
     const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries);
-    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" src="'+esc(poster(item))+'" alt="'+esc(item.title)+'" onerror="this.src=\'https://placehold.co/400x600/393130/eee?text=FILMY\'"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
+    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" src="'+esc(poster(item))+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.src=\'https://placehold.co/400x600/393130/eee?text=FILMY\'"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
   }
   function allItems(){return state.view==="series"?seriesGroups():state.movies;}
   function sortedItems(items,isSeries){
