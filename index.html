@@ -7,7 +7,7 @@
   <meta name="description" content="Filmes, séries, novelas e TV ao vivo em uma experiência moderna e elegante.">
   <title>FILMY — Filmes, Séries, Novelas e TV ao Vivo</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="styles.css?v=20261217-series-page3">
+  <link rel="stylesheet" href="styles.css?v=20261217-premium-sidebar1">
 </head>
 <body>
   <main class="stage">
@@ -28,12 +28,21 @@
         </div>
       </header>
 
-      <aside class="sidebar" aria-label="Atalhos">
-        <button class="side-button selected" data-view="movies" title="Filmes">▣</button>
-        <button class="side-button" data-view="series" title="Séries">▤</button>
-        <button class="side-button" data-view="novelas" title="Novelas">▥</button>
-        <button class="side-button" data-view="live" title="Ao Vivo">◉</button>
-        <button class="side-button" id="continue-shortcut" title="Continuar assistindo">▷</button>
+      <aside class="sidebar" aria-label="Navegação por catálogo">
+        <button class="side-button selected" data-view="movies" title="Filmes" aria-label="Filmes"><span class="side-letter">F</span></button>
+        <button class="side-button" data-view="series" title="Séries" aria-label="Séries"><span class="side-letter">S</span></button>
+        <button class="side-button" data-view="novelas" title="Novelas" aria-label="Novelas"><span class="side-letter">N</span></button>
+        <button class="side-button side-live" data-view="live" title="TV ao vivo" aria-label="TV ao vivo">
+          <svg class="live-mark" viewBox="0 0 48 48" role="img" aria-label="LIVE">
+            <path d="M17 9a10 10 0 0 1 14 0M11 3a19 19 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="5" y="17" width="38" height="25" rx="7" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <circle cx="24" cy="29.5" r="2.1" fill="currentColor"/>
+            <path d="M24 25v-3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M14 35h20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+          </svg>
+          <span class="live-word">LIVE</span>
+        </button>
+        <button class="side-button" id="continue-shortcut" title="Continuar assistindo" aria-label="Continuar assistindo">▷</button>
       </aside>
 
       <section id="hero" class="hero">
