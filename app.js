@@ -98,6 +98,7 @@
         populateFilters(state.seriesIndex,true);
         render();
         state.seriesMap=null;
+        $("#load-status").textContent="";
       }
     })();
     seriesLoadPromise=task;
