@@ -208,15 +208,74 @@
     }
     appendBatch();
   }
+  let liveHls=null,liveCheckTimer=null,liveAttempted=new Set(),liveQueue=[],liveIndex=-1,livePlaybackToken=0;
+  function stopLiveSource(){
+    clearTimeout(liveCheckTimer);liveCheckTimer=null;
+    const video=$("#live-video");
+    if(video){video.pause();video.removeAttribute("src");video.load();}
+    if(liveHls){liveHls.destroy();liveHls=null;}
+  }
+  function liveStatus(message){const el=$("#live-player-title");if(el)el.textContent=message;}
+  function liveTry(index,reset=false){
+    if(!liveQueue.length)return;
+    if(reset)liveAttempted.clear();
+    if(index<0||index>=liveQueue.length||liveAttempted.size>=liveQueue.length){
+      liveStatus("Não foi encontrado um canal disponível nesta lista.");
+      $("#live-channel-position").textContent="Nenhum canal disponível";
+      return;
+    }
+    liveIndex=index;
+    const channel=liveQueue[index],video=$("#live-video"),token=++livePlaybackToken;
+    liveAttempted.add(index);state.liveUrl=channel.url;state.liveTitle=channel.title;
+    stopLiveSource();
+    liveStatus(channel.title+" — conectando…");
+    $("#live-channel-position").textContent=(index+1)+" de "+liveQueue.length;
+    $("#live-previous").disabled=index<=0;
+    $("#live-next").disabled=index>=liveQueue.length-1;
+    const failed=()=>{
+      if(token!==livePlaybackToken)return;
+      clearTimeout(liveCheckTimer);
+      liveStatus(channel.title+" indisponível. Tentando o próximo canal…");
+      if(liveAttempted.size<liveQueue.length){
+        let next=index+1;
+        while(next<liveQueue.length&&liveAttempted.has(next))next++;
+        if(next>=liveQueue.length)next=liveQueue.findIndex((_,i)=>!liveAttempted.has(i));
+        if(next>=0)liveTry(next);
+      }else liveStatus("Não foi encontrado um canal disponível nesta lista.");
+    };
+    video.onplaying=()=>{if(token!==livePlaybackToken)return;clearTimeout(liveCheckTimer);liveStatus(channel.title);};
+    video.onerror=failed;
+    if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&window.Hls.isSupported()){
+      liveHls=new window.Hls({manifestLoadingTimeOut:10000,levelLoadingTimeOut:10000});
+      liveHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
+      liveHls.loadSource(channel.url);liveHls.attachMedia(video);
+      liveHls.on(window.Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
+    }else{
+      video.src=channel.url;video.load();video.play().catch(()=>{});
+    }
+    liveCheckTimer=setTimeout(()=>{if(token===livePlaybackToken&&video.readyState<2)failed();},15000);
+  }
+  function liveMove(step){
+    if(!liveQueue.length)return;
+    const next=Math.max(0,Math.min(liveQueue.length-1,liveIndex+step));
+    liveTry(next,true);
+  }
   function renderLive(){
     const root=$("#shelves");
     const categories=[...new Set(state.live.map(x=>cleanCategory(x.group,false)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
-    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><p class="player-note">Se o canal não iniciar, o servidor de origem pode estar indisponível ou bloquear a reprodução neste navegador.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"><span class="card-play">▶</span></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
-    if(state.liveUrl){$("#live-player-title").textContent=state.liveTitle;setVideoSource(state.liveUrl,$("#live-video"));}
+    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"><span class="card-play">▶</span></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    if(state.liveUrl&&state.liveTitle){
+      const idx=state.live.findIndex(x=>x.url===state.liveUrl);
+      if(idx>=0){liveQueue=state.live;liveTry(idx,true);}
+    }else{liveQueue=state.live;liveIndex=-1;}
     root.querySelectorAll("[data-live-category]").forEach(b=>b.addEventListener("click",()=>{state.liveCategory=b.dataset.liveCategory;renderLive();}));
-    root.querySelectorAll("[data-live-url]").forEach(card=>card.addEventListener("click",()=>{state.liveUrl=card.dataset.liveUrl;state.liveTitle=card.dataset.liveTitle;$("#live-player-title").textContent=state.liveTitle;setVideoSource(state.liveUrl,$("#live-video"));}));
+    root.querySelectorAll("[data-live-url]").forEach(card=>card.addEventListener("click",()=>{
+      liveQueue=state.live;const idx=liveQueue.findIndex(x=>x.url===card.dataset.liveUrl);liveTry(idx,true);
+    }));
+    $("#live-previous").onclick=()=>liveMove(-1);
+    $("#live-next").onclick=()=>liveMove(1);
   }
   function render(resetPage){
     if(resetPage)state.page=1;
@@ -301,10 +360,10 @@
     const token=++viewSwitchToken;
     window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
     if(!isSeriesView(view)&&state.seriesController)state.seriesController.abort();
-    if($("#live-video")){const liveVideo=$("#live-video");liveVideo.pause();liveVideo.removeAttribute("src");liveVideo.load();}
+    if($("#live-video")){++livePlaybackToken;stopLiveSource();liveQueue=[];liveIndex=-1;liveAttempted.clear();}
     if(view!=="live"){state.liveUrl="";state.liveTitle="";}
     state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.liveCategory="";state.page=1;state.sort="az";
-    $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="az";
+    $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";state.sort="az";
     document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
     $("#hero").hidden=view==="live";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -358,7 +417,6 @@
   }
   document.querySelectorAll(".topnav [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"top")));
   document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"sidebar")));
-  $("#sort").onchange=e=>{state.sort=e.target.value;state.page=1;render(true);};
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#year-filter").onchange=e=>{state.year=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#search").oninput=e=>{const value=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.query=value;state.page=1;state.categoryView="";render(true);},220);};
