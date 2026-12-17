@@ -82,13 +82,15 @@
           else group.episodes.push(...part.episodes);
         }
         state.seriesLoadedCount=fileIndex+1;
-        state.seriesIndex=[...state.seriesMap.values()];
-        state.sortedCache.series=null;
-        populateFilters(state.seriesIndex,true);
-        render();
-        if(state.seriesLoadedCount===1){
-          const first=sortedItems(state.seriesIndex,true)[0];
-          if(first)setHero(first,true);
+        if(state.seriesLoadedCount===1||state.seriesLoadedCount%3===0||state.seriesLoadedCount===seriesFiles.length){
+          state.seriesIndex=[...state.seriesMap.values()];
+          state.sortedCache.series=null;
+          populateFilters(state.seriesIndex,true);
+          render();
+          if(state.seriesLoadedCount===1){
+            const first=sortedItems(state.seriesIndex,true)[0];
+            if(first)setHero(first,true);
+          }
         }
         $("#load-status").textContent="Séries carregadas: "+state.seriesLoadedCount+" de "+seriesFiles.length+" listas…";
       }
