@@ -16,8 +16,7 @@
       <header class="topbar">
         <a class="brand" href="#" aria-label="FILMY início">FILMY<span>•</span></a>
         <nav class="topnav" aria-label="Navegação principal">
-          <button class="nav-link active" data-view="home">Início</button>
-          <button class="nav-link" data-view="movies">Filmes</button>
+          <button class="nav-link active" data-view="movies">Filmes</button>
           <button class="nav-link" data-view="series">Séries</button>
         </nav>
         <div class="top-actions">
@@ -28,8 +27,7 @@
       </header>
 
       <aside class="sidebar" aria-label="Atalhos">
-        <button class="side-button selected" data-view="home" title="Início">⌂</button>
-        <button class="side-button" data-view="movies" title="Filmes">▣</button>
+        <button class="side-button selected" data-view="movies" title="Filmes">▣</button>
         <button class="side-button" data-view="series" title="Séries">▤</button>
         <button class="side-button" id="continue-shortcut" title="Continuar assistindo">▷</button>
       </aside>
@@ -52,10 +50,10 @@
       <section class="content-area">
         <div class="section-heading">
           <div><p class="eyebrow" id="section-kicker">SELEÇÃO PARA VOCÊ</p><h2 id="section-title">Em destaque</h2></div>
-          <div class="view-tools"><span id="result-count"></span><select id="sort" aria-label="Ordenar"><option value="default">Recomendados</option><option value="az">A–Z</option><option value="year">Mais recentes</option><option value="rating">Melhor avaliação</option></select></div>
+          <div class="view-tools"><span id="result-count"></span><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select><select id="year-filter" aria-label="Filtrar ano"><option value="">Todos os anos</option></select><select id="sort" aria-label="Ordenar"><option value="default">Recomendados</option><option value="az">A–Z</option><option value="year">Mais recentes</option><option value="rating">Melhor avaliação</option></select></div>
         </div>
         <div id="shelves"></div>
-        <div class="load-row"><button id="load-more" class="secondary-button">Carregar mais</button><span id="load-status"></span></div>
+        <div class="load-row"><span id="load-status"></span></div>
       </section>
       <footer><span>FILMY</span><span>Uma experiência de entretenimento</span></footer>
     </section>
