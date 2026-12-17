@@ -52,6 +52,9 @@
   async function loadSeriesCatalog(token){
     if(seriesLoadPromise)await seriesLoadPromise;
     if(!isSeriesView())return;
+    if(state.seriesLoadedCount>=seriesFiles.length&&state.seriesIndex){
+      populateFilters(visibleSeriesItems(state.seriesIndex),true);render();return state.seriesIndex;
+    }
     const controller=new AbortController();
     state.seriesController=controller;
     const task=(async()=>{
@@ -92,7 +95,7 @@
           populateFilters(visibleSeriesItems(state.seriesIndex),true);
           render();
           if(state.seriesLoadedCount===1){
-            const first=sortedItems(state.seriesIndex,true)[0];
+            const first=sortedItems(visibleSeriesItems(state.seriesIndex),true)[0];
             if(first)setHero(first,true);
           }
         }
