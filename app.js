@@ -52,6 +52,7 @@
     state.seriesController=controller;
     const task=(async()=>{
       if(!state.seriesMetaLoaded){
+        $("#load-status").textContent="Carregando informações das séries…";
         await loadMeta("detalhes_series.txt",state.seriesMeta);
         state.seriesMetaLoaded=true;
       }
@@ -237,7 +238,6 @@
     window.scrollTo({top:0,behavior:"smooth"});
     if(view!=="series"&&state.seriesController)state.seriesController.abort();
     state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.page=1;state.sort="year";
-    state.sortedCache.movies=null;state.sortedCache.series=null;
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="year";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
