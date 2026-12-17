@@ -297,8 +297,11 @@
     else showShelves(items,isSeries);
   }
   function openItem(item,isSeries,playNow){
-    const meta=metadata(item,isSeries);$("#detail-title").textContent=item.title;$("#detail-type").textContent=isSeries?"SÉRIE":"FILME";
-    $("#detail-cover").style.backgroundImage='linear-gradient(0deg,#292322 0%,transparent 80%),url("'+poster(item)+'")';
+    const meta=metadata(item,isSeries);
+    $("#detail-title").textContent=item.title;
+    $("#detail-type").textContent=isSeries?"SÉRIE":"FILME";
+    $("#detail-cover").style.backgroundImage='url("'+poster(item)+'")';
+    $("#detail-modal").classList.toggle("series-detail-open",isSeries);
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries),detailParts=[];
     if(y)detailParts.push(esc(y));
     if(r)detailParts.push('<span class="rating">★ '+esc(r)+'/10</span>');
@@ -309,11 +312,33 @@
     if(isSeries){
       const eps=item.episodes||[];
       if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
-      area.innerHTML='<div class="episode-list"><h3>Episódios disponíveis ('+eps.length+')</h3>'+eps.slice(0,100).map((ep,index)=>'<div class="episode-row"><span>'+esc(ep.title)+'</span><button data-episode="'+index+'">▶ Assistir</button></div>').join("")+'</div>';
-      area.querySelectorAll("[data-episode]").forEach(b=>b.onclick=()=>{const index=+b.dataset.episode;play(eps[index].url,eps[index].title,eps,index);});
+      const seasons=new Map();
+      eps.forEach((ep,index)=>{
+        ep._queueIndex=index;
+        if(!seasons.has(ep.season))seasons.set(ep.season,[]);
+        seasons.get(ep.season).push(ep);
+      });
+      const seasonEntries=[...seasons.entries()].sort((a,b)=>a[0]-b[0]);
+      area.innerHTML='<section class="series-guide"><div class="series-guide-heading"><div><span class="guide-kicker">GUIA DE EPISÓDIOS</span><h3>Temporadas e episódios</h3></div><span class="guide-total">'+eps.length+' episódios</span></div><div class="series-guide-layout"><aside class="season-sidebar"><h4>Temporadas</h4><div class="series-season-list">'+seasonEntries.map(([season,list])=>'<button type="button" class="series-season-button" data-season="'+season+'">Temporada '+String(season).padStart(2,"0")+'<small>'+list.length+' episódios</small></button>').join("")+'</div></aside><div class="episodes-area"><div class="episodes-area-heading"><h4 id="series-episodes-heading">Episódios</h4><span id="series-episode-count"></span></div><div id="series-episode-list" class="series-episode-list"></div></div></div></section>';
+      const renderSeason=season=>{
+        const list=seasons.get(season)||[];
+        $("#series-episodes-heading").textContent="Temporada "+String(season).padStart(2,"0");
+        $("#series-episode-count").textContent=list.length+" episódios";
+        area.querySelectorAll(".series-season-button").forEach(button=>button.classList.toggle("active",+button.dataset.season===season));
+        const episodeList=$("#series-episode-list");
+        episodeList.innerHTML=list.map(ep=>'<button type="button" class="series-episode" data-episode="'+ep._queueIndex+'"><span class="series-episode-info"><strong>'+esc(ep.title)+'</strong><small>Selecionar para assistir</small></span><span class="series-episode-number">E'+String(ep.number).padStart(2,"0")+'　▶</span></button>').join("");
+        episodeList.querySelectorAll("[data-episode]").forEach(button=>button.addEventListener("click",()=>{
+          const index=+button.dataset.episode;
+          play(eps[index].url,eps[index].title,eps,index);
+        }));
+      };
+      area.querySelectorAll("[data-season]").forEach(button=>button.addEventListener("click",()=>renderSeason(+button.dataset.season)));
+      if(seasonEntries.length)renderSeason(seasonEntries[0][0]);
     }
-    $("#detail-play").style.display=isSeries?"none":"inline-block";$("#detail-play").onclick=()=>play(item.url,item.title);
-    $("#detail-modal").classList.add("open");$("#detail-modal").setAttribute("aria-hidden","false");
+    $("#detail-play").style.display=isSeries?"none":"inline-flex";
+    $("#detail-play").onclick=()=>play(item.url,item.title);
+    $("#detail-modal").classList.add("open");
+    $("#detail-modal").setAttribute("aria-hidden","false");
     if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title);}
   }
   let episodeQueue=null,episodeIndex=-1;
