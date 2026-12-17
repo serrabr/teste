@@ -253,7 +253,7 @@
   function setVideoSource(url){
     const v=$("#video-player");
     if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}
-    if(/\\.m3u8(?:$|\\?)/i.test(url)&&window.Hls&&window.Hls.isSupported()){
+    if(/\.m3u8(?:$|\?)/i.test(url)&&window.Hls&&window.Hls.isSupported()){
       hlsInstance=new window.Hls();hlsInstance.loadSource(url);hlsInstance.attachMedia(v);
       hlsInstance.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
     }else{v.src=url;v.load();v.play().catch(()=>{});}
