@@ -44,23 +44,58 @@
   function yearOf(item,isSeries){return metadata(item,isSeries).year||((item.title.match(/\((\d{4})\)/)||[])[1]||"");}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
-  async function buildSeriesIndex(){
-    if(state.seriesIndex)return state.seriesIndex;
-    const map=new Map(),batch=2500;
-    for(let start=0;start<state.episodes.length;start+=batch){
-      const end=Math.min(start+batch,state.episodes.length);
-      for(let i=start;i<end;i++){
-        const ep=state.episodes[i];
-        const m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:ep.title).trim(),key=norm(base);
-        let series=map.get(key);
-        if(!series){series={key,title:base,logo:ep.logo,episodes:[],group:ep.group};map.set(key,series);}
-        ep.season=m?+m[2]:1;
-        ep.number=m?+m[3]:series.episodes.length+1;
-        series.episodes.push(ep);
+  let seriesLoadPromise=null;
+  async function loadSeriesCatalog(token){
+    if(seriesLoadPromise)await seriesLoadPromise;
+    if(token!==viewSwitchToken||state.view!=="series")return;
+    const controller=new AbortController();
+    state.seriesController=controller;
+    const task=(async()=>{
+      if(!state.seriesMetaLoaded){
+        await loadMeta("detalhes_series.txt",state.seriesMeta);
+        state.seriesMetaLoaded=true;
       }
-      if(end<state.episodes.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+      const batch=1800;
+      for(let fileIndex=state.seriesLoadedCount;fileIndex<seriesFiles.length;fileIndex++){
+        if(controller.signal.aborted||token!==viewSwitchToken||state.view!=="series")return;
+        $("#load-status").textContent="Carregando séries: lista "+(fileIndex+1)+" de "+seriesFiles.length+"…";
+        const response=await fetch(ROOT+seriesFiles[fileIndex],{signal:controller.signal});
+        if(!response.ok)throw new Error("Falha ao carregar "+seriesFiles[fileIndex]);
+        const raw=await response.text(),parsed=parseM3U(raw),fileMap=new Map();
+        for(let start=0;start<parsed.length;start+=batch){
+          if(controller.signal.aborted||token!==viewSwitchToken||state.view!=="series")return;
+          const end=Math.min(start+batch,parsed.length);
+          for(let i=start;i<end;i++){
+            const ep=parsed[i],m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i);
+            const base=(m?m[1]:ep.title).trim(),key=norm(base);
+            let group=fileMap.get(key);
+            if(!group){group={key,title:base,logo:ep.logo,episodes:[],group:ep.group};fileMap.set(key,group);}
+            group.episodes.push({title:ep.title,url:ep.url,season:m?+m[2]:1,number:m?+m[3]:group.episodes.length+1});
+          }
+          if(end<parsed.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+        }
+        if(controller.signal.aborted||token!==viewSwitchToken||state.view!=="series")return;
+        for(const [key,part] of fileMap){
+          let group=state.seriesMap.get(key);
+          if(!group){group=part;state.seriesMap.set(key,group);}
+          else group.episodes.push(...part.episodes);
+        }
+        state.seriesLoadedCount=fileIndex+1;
+        $("#load-status").textContent="Séries carregadas: "+state.seriesLoadedCount+" de "+seriesFiles.length+" listas…";
+      }
+      if(!controller.signal.aborted&&token===viewSwitchToken&&state.view==="series"){
+        state.seriesIndex=[...state.seriesMap.values()];
+        state.sortedCache.series=null;
+        state.seriesMap=null;
+      }
+    })();
+    seriesLoadPromise=task;
+    try{await task;}
+    catch(error){if(error.name!=="AbortError")throw error;}
+    finally{
+      if(seriesLoadPromise===task)seriesLoadPromise=null;
+      if(state.seriesController===controller)state.seriesController=null;
     }
-    state.seriesIndex=[...map.values()];
     return state.seriesIndex;
   }
   function setHero(item,isSeries){
