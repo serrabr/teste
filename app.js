@@ -3,7 +3,7 @@
   const movieFiles = ["FILMES/filmes_part01.m3u","FILMES/filmes_part02.m3u","FILMES/filmes_part03.m3u"];
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",movies:[],episodes:[],seriesIndex:null,movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"year",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",movies:[],episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null},movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"year",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
@@ -17,7 +17,7 @@
       out.push({title:title||attr(info,"tvg-name")||"Sem título",logo:attr(info,"tvg-logo"),group:attr(info,"group-title")||"Outros",id:attr(info,"tvg-id"),url});
     }return out;
   }
-  async function loadFile(path){const r=await fetch(ROOT+path);if(!r.ok)throw new Error("Falha ao carregar "+path);return parseM3U(await r.text());}
+  async function loadFile(path,signal){const r=await fetch(ROOT+path,signal?{signal}:{});if(!r.ok)throw new Error("Falha ao carregar "+path);return parseM3U(await r.text());}
   async function loadAllFiles(files,concurrency=3){
     const results=new Array(files.length);let next=0;
     async function worker(){while(true){const i=next++;if(i>=files.length)return;results[i]=await loadFile(files[i]);}}
