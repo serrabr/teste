@@ -49,3 +49,27 @@
 .episode-nav:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:900px){.card-row.category-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}}
 @media(max-width:600px){.card-row.category-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 11px}.player-head{gap:8px}.player-actions{gap:5px}.episode-nav{padding:7px 8px;font-size:10px}}
+
+/* Ajustes exclusivos para celulares */
+@media(max-width:600px){
+  .card-row.category-cards .media-card:nth-child(n+7){display:none}
+  .view-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:9px;margin-top:12px}
+  .view-tools #result-count{grid-column:1/-1;text-align:left;font-size:11px;color:#c2b6b1}
+  .view-tools select{
+    width:100%;min-width:0;min-height:44px;padding:0 30px 0 12px;
+    border:1px solid #ffffff35;border-radius:10px;background-color:#393130;
+    color:#fff;font:600 12px 'DM Sans';outline:none;
+    box-shadow:0 2px 8px #0002
+  }
+  .view-tools select:focus{border-color:#e9b84b;box-shadow:0 0 0 2px #e9b84b35}
+  .shelf-head{align-items:center;gap:8px}
+  .shelf-head>div{min-width:0}
+  .shelf-head .shelf-title{font-size:13px}
+  .shelf-count{font-size:9px}
+  .see-all{
+    flex:0 0 auto;min-height:36px;padding:0 14px;border:1px solid #e9b84b88;
+    border-radius:20px;background:#e9b84b;color:#28211d;
+    font:700 10px 'DM Sans';box-shadow:0 3px 10px #e9b84b25
+  }
+  .see-all:active{transform:scale(.97);background:#f5ca6a}
+}
