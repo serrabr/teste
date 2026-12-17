@@ -298,26 +298,21 @@
   }
   function openItem(item,isSeries,playNow){
     const meta=metadata(item,isSeries);
-    $("#detail-title").textContent=item.title;
-    $("#detail-type").textContent=isSeries?"SÉRIE":"FILME";
-    $("#detail-cover").style.backgroundImage='url("'+poster(item)+'")';
-    $("#detail-modal").classList.toggle("series-detail-open",isSeries);
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries),detailParts=[];
     if(y)detailParts.push(esc(y));
     if(r)detailParts.push('<span class="rating">★ '+esc(r)+'/10</span>');
     if(meta.genres)detailParts.push(esc(meta.genres));
-    $("#detail-meta").innerHTML=detailParts.join("<span>•</span>");
-    $("#detail-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
-    const area=$("#episode-area");area.innerHTML="";
     if(isSeries){
+      $("#series-page-title").textContent=item.title;
+      $("#series-page-type").textContent=state.view==="novelas"?"FILMY • NOVELAS":"FILMY • SÉRIES";
+      $("#series-page-poster").style.backgroundImage='url("'+poster(item)+'")';
+      $("#series-page-meta").innerHTML=detailParts.join("<span>•</span>");
+      $("#series-page-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
+      const area=$("#series-page-episode-area");area.innerHTML="";
       const eps=item.episodes||[];
       if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
       const seasons=new Map();
-      eps.forEach((ep,index)=>{
-        ep._queueIndex=index;
-        if(!seasons.has(ep.season))seasons.set(ep.season,[]);
-        seasons.get(ep.season).push(ep);
-      });
+      eps.forEach((ep,index)=>{ep._queueIndex=index;if(!seasons.has(ep.season))seasons.set(ep.season,[]);seasons.get(ep.season).push(ep);});
       const seasonEntries=[...seasons.entries()].sort((a,b)=>a[0]-b[0]);
       area.innerHTML='<section class="series-guide"><div class="series-guide-heading"><div><span class="guide-kicker">GUIA DE EPISÓDIOS</span><h3>Temporadas e episódios</h3></div><span class="guide-total">'+eps.length+' episódios</span></div><div class="series-guide-layout"><aside class="season-sidebar"><h4>Temporadas</h4><div class="series-season-list">'+seasonEntries.map(([season,list])=>'<button type="button" class="series-season-button" data-season="'+season+'">Temporada '+String(season).padStart(2,"0")+'<small>'+list.length+' episódios</small></button>').join("")+'</div></aside><div class="episodes-area"><div class="episodes-area-heading"><h4 id="series-episodes-heading">Episódios</h4><span id="series-episode-count"></span></div><div id="series-episode-list" class="series-episode-list"></div></div></div></section>';
       const renderSeason=season=>{
@@ -327,15 +322,24 @@
         area.querySelectorAll(".series-season-button").forEach(button=>button.classList.toggle("active",+button.dataset.season===season));
         const episodeList=$("#series-episode-list");
         episodeList.innerHTML=list.map(ep=>'<button type="button" class="series-episode" data-episode="'+ep._queueIndex+'"><span class="series-episode-info"><strong>'+esc(ep.title)+'</strong><small>Selecionar para assistir</small></span><span class="series-episode-number">E'+String(ep.number).padStart(2,"0")+'　▶</span></button>').join("");
-        episodeList.querySelectorAll("[data-episode]").forEach(button=>button.addEventListener("click",()=>{
-          const index=+button.dataset.episode;
-          play(eps[index].url,eps[index].title,eps,index);
-        }));
+        episodeList.querySelectorAll("[data-episode]").forEach(button=>button.addEventListener("click",()=>{const index=+button.dataset.episode;play(eps[index].url,eps[index].title,eps,index);}));
       };
       area.querySelectorAll("[data-season]").forEach(button=>button.addEventListener("click",()=>renderSeason(+button.dataset.season)));
       if(seasonEntries.length)renderSeason(seasonEntries[0][0]);
+      $("#detail-modal").classList.remove("open");
+      $("#series-detail-view").hidden=false;
+      $("#app-shell").classList.add("series-page-open");
+      window.scrollTo({top:0,behavior:"auto"});
+      if(playNow&&eps.length)play(eps[0].url,eps[0].title,eps,0);
+      return;
     }
-    $("#detail-play").style.display=isSeries?"none":"inline-flex";
+    $("#detail-title").textContent=item.title;
+    $("#detail-type").textContent="FILME";
+    $("#detail-cover").style.backgroundImage='url("'+poster(item)+'")';
+    $("#detail-meta").innerHTML=detailParts.join("<span>•</span>");
+    $("#detail-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
+    $("#episode-area").innerHTML="";
+    $("#detail-play").style.display="inline-flex";
     $("#detail-play").onclick=()=>play(item.url,item.title);
     $("#detail-modal").classList.add("open");
     $("#detail-modal").setAttribute("aria-hidden","false");
@@ -449,6 +453,11 @@
   $("#search-toggle").onclick=()=>{$(".searchbox").style.display="flex";$("#search").focus();};
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
+  $("#series-detail-back").onclick=()=>{
+    $("#series-detail-view").hidden=true;
+    $("#app-shell").classList.remove("series-page-open");
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
   $("#close-player").onclick=closePlayer;
   $("#episode-previous").onclick=()=>moveEpisode(-1);
   $("#episode-next").onclick=()=>moveEpisode(1);
