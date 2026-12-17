@@ -7,12 +7,12 @@
   <meta name="description" content="Filmes, séries, novelas e TV ao vivo em uma experiência moderna e elegante.">
   <title>FILMY — Filmes, Séries, Novelas e TV ao Vivo</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="styles.css?v=20261217-detail-layout2">
+  <link rel="stylesheet" href="styles.css?v=20261217-series-page3">
 </head>
 <body>
   <main class="stage">
     <div class="ambient"></div>
-    <section class="app-shell">
+    <section class="app-shell" id="app-shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="FILMY início">FILMY<span>•</span></a>
         <nav class="topnav" aria-label="Navegação principal">
@@ -59,6 +59,19 @@
         <div id="shelves"></div>
         <div class="load-row"><span id="load-status"></span></div>
       </section>
+      <section id="series-detail-view" class="series-detail-view" hidden>
+        <button class="series-detail-back" id="series-detail-back" type="button">← Voltar ao catálogo</button>
+        <div class="series-detail-hero">
+          <div class="series-detail-poster" id="series-page-poster"></div>
+          <div class="series-detail-copy">
+            <span class="eyebrow" id="series-page-type">FILMY • SÉRIES</span>
+            <h1 id="series-page-title"></h1>
+            <p class="series-detail-meta" id="series-page-meta"></p>
+            <p class="series-detail-description" id="series-page-synopsis"></p>
+          </div>
+        </div>
+        <div id="series-page-episode-area"></div>
+      </section>
       <footer><span>FILMY</span><span>Uma experiência de entretenimento</span></footer>
     </section>
   </main>
@@ -86,6 +99,6 @@
     </section>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js" defer></script>
-  <script src="app.js?v=20261217-detail-layout2" defer></script>
+  <script src="app.js?v=20261217-series-page3" defer></script>
 </body>
 </html>
