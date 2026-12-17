@@ -452,7 +452,7 @@
     if(/\.m3u8(?:$|\?)/i.test(url)&&window.Hls&&window.Hls.isSupported()){
       hlsInstance=new window.Hls();hlsInstance.loadSource(proxiedMediaUrl(url));hlsInstance.attachMedia(v);
       hlsInstance.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
-    }else{v.src=url;v.load();v.play().catch(()=>{});}
+    }else{v.src=proxiedMediaUrl(url);v.load();v.play().catch(()=>{});}
   }
   function play(url,title,queue=null,index=-1){
     if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
