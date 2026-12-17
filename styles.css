@@ -36,3 +36,7 @@
 .load-row{display:none}
 @media(max-width:900px){.card-row.carousel-row .media-card{flex-basis:138px}}
 @media(max-width:600px){.view-tools{gap:7px}.view-tools select{min-width:calc(50% - 5px);flex:1}.card-row.carousel-row .media-card{flex-basis:118px}.shelf-head>div{display:block}.shelf-head .shelf-title{margin-bottom:4px}.pagination{gap:5px}.pagination .page-number{min-width:31px;height:32px}}
+
+
+/* Mostra o progresso apenas durante carregamentos */
+.load-row:has(#load-status:not(:empty)){display:flex}
