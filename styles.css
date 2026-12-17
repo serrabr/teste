@@ -40,3 +40,12 @@
 
 /* Mostra o progresso apenas durante carregamentos */
 .load-row:has(#load-status:not(:empty)){display:flex}
+
+/* Categorias ocupam toda a largura disponível, sem sobras do carrossel */
+.card-row.category-cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px;overflow:visible;padding:0}
+.player-actions{display:flex;align-items:center;gap:8px}
+.episode-nav{border:1px solid #ffffff24;background:#ffffff12;color:#f1e8e4;border-radius:7px;padding:8px 12px;font:600 11px 'DM Sans';cursor:pointer;white-space:nowrap}
+.episode-nav:hover:not(:disabled){background:#e9b84b;border-color:#e9b84b;color:#28211d}
+.episode-nav:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:900px){.card-row.category-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}}
+@media(max-width:600px){.card-row.category-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 11px}.player-head{gap:8px}.player-actions{gap:5px}.episode-nav{padding:7px 8px;font-size:10px}}
