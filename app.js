@@ -388,6 +388,7 @@
   async function changeView(view,source="top"){
     if(state.view===view&&isSeriesView(view)&&seriesLoadPromise)return;
     const token=++viewSwitchToken;
+    if(!$("#series-detail-view").hidden){$("#series-detail-view").hidden=true;$("#app-shell").classList.remove("series-page-open");}
     window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
     if(!isSeriesView(view)&&state.seriesController)state.seriesController.abort();
     if($("#live-video")){++livePlaybackToken;stopLiveSource();liveQueue=[];liveIndex=-1;liveAttempted.clear();}
@@ -463,7 +464,7 @@
   $("#episode-next").onclick=()=>moveEpisode(1);
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePlayer();$("#close-detail").click();}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePlayer();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
