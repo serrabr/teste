@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eee7e4">
+  <meta name="description" content="Filmes e séries em uma experiência moderna e elegante.">
+  <title>FILMY — Filmes e Séries</title>
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="stage">
+    <div class="ambient"></div>
+    <section class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="FILMY início">FILMY<span>•</span></a>
+        <nav class="topnav" aria-label="Navegação principal">
+          <button class="nav-link active" data-view="home">Início</button>
+          <button class="nav-link" data-view="movies">Filmes</button>
+          <button class="nav-link" data-view="series">Séries</button>
+        </nav>
+        <div class="top-actions">
+          <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar filmes e séries..." autocomplete="off"></label>
+          <button class="icon-button" id="search-toggle" aria-label="Buscar">⌕</button>
+          <div class="avatar">F</div>
+        </div>
+      </header>
+
+      <aside class="sidebar" aria-label="Atalhos">
+        <button class="side-button selected" data-view="home" title="Início">⌂</button>
+        <button class="side-button" data-view="movies" title="Filmes">▣</button>
+        <button class="side-button" data-view="series" title="Séries">▤</button>
+        <button class="side-button" id="continue-shortcut" title="Continuar assistindo">▷</button>
+      </aside>
+
+      <section id="hero" class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="hero-kicker">UMA NOVA FORMA DE ASSISTIR</p>
+          <h1 id="hero-title">Seu próximo filme<br>começa aqui.</h1>
+          <div class="hero-meta" id="hero-meta"></div>
+          <p class="hero-description" id="hero-description">Descubra filmes e séries em uma experiência simples, elegante e organizada.</p>
+          <div class="hero-actions">
+            <button class="primary-button" id="hero-play">▶ Assistir agora</button>
+            <button class="secondary-button" id="hero-info">Mais informações</button>
+          </div>
+        </div>
+        <div class="hero-shade"></div>
+        <div class="hero-poster" id="hero-poster"></div>
+      </section>
+
+      <section class="content-area">
+        <div class="section-heading">
+          <div><p class="eyebrow" id="section-kicker">SELEÇÃO PARA VOCÊ</p><h2 id="section-title">Em destaque</h2></div>
+          <div class="view-tools"><span id="result-count"></span><select id="sort" aria-label="Ordenar"><option value="default">Recomendados</option><option value="az">A–Z</option><option value="year">Mais recentes</option><option value="rating">Melhor avaliação</option></select></div>
+        </div>
+        <div id="shelves"></div>
+        <div class="load-row"><button id="load-more" class="secondary-button">Carregar mais</button><span id="load-status"></span></div>
+      </section>
+      <footer><span>FILMY</span><span>Uma experiência de entretenimento</span></footer>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="detail-modal" aria-hidden="true">
+    <section class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="close-button" id="close-detail" aria-label="Fechar">×</button>
+      <div class="detail-cover" id="detail-cover"></div>
+      <div class="detail-body">
+        <p class="eyebrow" id="detail-type">DETALHES</p>
+        <h2 id="detail-title"></h2>
+        <div class="detail-meta" id="detail-meta"></div>
+        <p class="detail-synopsis" id="detail-synopsis"></p>
+        <button class="primary-button" id="detail-play">▶ Assistir</button>
+        <div id="episode-area"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="player-backdrop" id="player-modal" aria-hidden="true">
+    <section class="player-panel" role="dialog" aria-modal="true" aria-label="Reprodutor">
+      <div class="player-head"><span id="player-title">Reproduzindo</span><button class="close-button" id="close-player" aria-label="Fechar">×</button></div>
+      <video id="video-player" controls playsinline></video>
+      <p class="player-note">Se o conteúdo não iniciar, o servidor de origem pode estar indisponível ou bloquear a reprodução neste navegador.</p>
+    </section>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
