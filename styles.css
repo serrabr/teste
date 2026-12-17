@@ -254,3 +254,46 @@
   .series-episode-list{grid-template-columns:1fr;max-height:250px}
   .series-episode{min-height:52px}
 }
+
+/* FILMY: página dedicada de séries e novelas, inspirada no ENCONTREAQUIX */
+.series-detail-view{width:100%;max-width:1500px;margin:0 auto;padding:26px clamp(18px,5vw,76px) 72px}
+.series-detail-view[hidden]{display:none!important}
+.series-detail-back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 22px;padding:0 16px;border:1px solid rgba(233,184,75,.3);border-radius:999px;background:rgba(255,255,255,.035);color:#f0c66e;font:700 12px 'DM Sans',sans-serif;cursor:pointer;transition:.2s}
+.series-detail-back:hover{background:rgba(233,184,75,.12);border-color:rgba(233,184,75,.6);transform:translateX(-2px)}
+.series-detail-hero{display:grid;grid-template-columns:190px minmax(0,1fr);align-items:center;gap:clamp(22px,4vw,48px);padding:clamp(20px,3.5vw,38px);border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(115deg,rgba(233,184,75,.10),rgba(255,255,255,.025) 62%,rgba(233,184,75,.035));box-shadow:0 18px 55px rgba(0,0,0,.2)}
+.series-detail-poster{width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:13px;background:#171313 center/cover no-repeat;box-shadow:0 14px 35px #0007}
+.series-detail-copy .eyebrow{display:block;color:#e9c36e;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px}
+.series-detail-copy h1{margin:0 0 12px;color:#fff5ec;font:800 clamp(30px,4.5vw,52px)/1.05 Manrope,'DM Sans',sans-serif;letter-spacing:-1.5px;text-shadow:0 2px 18px #0008}
+.series-detail-meta{margin:0 0 15px;color:#f0dfc8;font-size:13px;font-weight:700}
+.series-detail-meta .rating{color:#f3c85f}
+.series-detail-description{max-width:760px;margin:0;color:#ded2cc;font-size:14px;line-height:1.7}
+.series-detail-view .series-guide{margin-top:34px;padding-top:0;border-top:0}
+.series-detail-view .series-guide-heading{margin-bottom:20px}
+.series-detail-view .series-guide-heading h3{font-size:clamp(22px,3vw,30px)}
+.series-detail-view .series-guide-layout{grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:22px}
+.series-detail-view .season-sidebar,.series-detail-view .episodes-area{padding:20px;border:1px solid #ffffff20;border-radius:15px;background:#171313b8}
+.series-detail-view .season-sidebar h4,.series-detail-view .episodes-area-heading h4{font-size:16px}
+.series-detail-view .series-season-list{max-height:none;gap:8px}
+.series-detail-view .series-season-button{min-height:44px;padding:10px 12px;font-size:12px}
+.series-detail-view .series-episode-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;gap:9px}
+.series-detail-view .series-episode{min-height:66px;padding:11px 13px}
+.series-detail-view .series-episode-info strong{font-size:12px}
+.series-detail-view .series-episode-info small{font-size:10px}
+#detail-title{color:#fff5ec;font-weight:800;text-shadow:0 2px 16px #0009}
+@media(max-width:760px){
+ .series-detail-view{padding:17px 14px 48px}
+ .series-detail-back{margin-bottom:15px}
+ .series-detail-hero{grid-template-columns:94px minmax(0,1fr);gap:15px;padding:15px;border-radius:14px}
+ .series-detail-poster{border-radius:9px}
+ .series-detail-copy .eyebrow{font-size:8px;letter-spacing:1.3px;margin-bottom:7px}
+ .series-detail-copy h1{font-size:clamp(21px,6vw,29px);letter-spacing:-.6px;margin-bottom:7px}
+ .series-detail-meta{font-size:10px;line-height:1.5;margin-bottom:7px}
+ .series-detail-description{font-size:11px;line-height:1.5}
+ .series-detail-view .series-guide{margin-top:25px}
+ .series-detail-view .series-guide-layout{grid-template-columns:1fr;gap:13px}
+ .series-detail-view .season-sidebar,.series-detail-view .episodes-area{padding:14px}
+ .series-detail-view .series-season-list{display:flex;overflow-x:auto;padding-bottom:4px}
+ .series-detail-view .series-season-button{flex:0 0 auto;width:auto;min-height:39px;white-space:nowrap}
+ .series-detail-view .series-episode-list{grid-template-columns:1fr}
+ .series-detail-view .series-episode{min-height:59px}
+}
