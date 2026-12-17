@@ -45,7 +45,7 @@
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries);
     $("#hero-meta").innerHTML=[y,r?'<span class="rating">★ '+esc(r)+'</span>':""].filter(Boolean).join("<span>•</span>");
     $("#hero-description").textContent=meta.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";
-    $("#hero-play").onclick=()=>openItem(item,isSeries,true);$("#hero-info").onclick=()=>openItem(item,isSeries,false);
+    $("#hero-play").onclick=()=>openItem(item,isSeries,!isSeries);$("#hero-info").onclick=()=>openItem(item,isSeries,false);
   }
   function shelvesFor(items,isSeries=false){
     const root=$("#shelves");root.innerHTML="";
