@@ -82,6 +82,14 @@
           else group.episodes.push(...part.episodes);
         }
         state.seriesLoadedCount=fileIndex+1;
+        if(state.seriesLoadedCount===1){
+          state.seriesIndex=[...state.seriesMap.values()];
+          state.sortedCache.series=null;
+          populateFilters(state.seriesIndex,true);
+          render();
+          const first=sortedItems(state.seriesIndex,true)[0];
+          if(first)setHero(first,true);
+        }
         $("#load-status").textContent="Séries carregadas: "+state.seriesLoadedCount+" de "+seriesFiles.length+" listas…";
       }
       if(!controller.signal.aborted&&token===viewSwitchToken&&state.view==="series"){
