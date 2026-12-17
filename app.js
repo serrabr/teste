@@ -44,15 +44,25 @@
   function yearOf(item,isSeries){return metadata(item,isSeries).year||((item.title.match(/\((\d{4})\)/)||[])[1]||"");}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
-  function seriesGroups(){
+  async function buildSeriesIndex(){
     if(state.seriesIndex)return state.seriesIndex;
-    const map=new Map();
-    for(const ep of state.episodes){
-      const m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:ep.title).trim(),key=norm(base);
-      if(!map.has(key))map.set(key,{key,title:base,logo:ep.logo,episodes:[],group:ep.group});
-      map.get(key).episodes.push({...ep,season:m?+m[2]:1,number:m?+m[3]:map.get(key).episodes.length+1});
+    const map=new Map(),batch=2500;
+    for(let start=0;start<state.episodes.length;start+=batch){
+      const end=Math.min(start+batch,state.episodes.length);
+      for(let i=start;i<end;i++){
+        const ep=state.episodes[i];
+        const m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:ep.title).trim(),key=norm(base);
+        let series=map.get(key);
+        if(!series){series={key,title:base,logo:ep.logo,episodes:[],group:ep.group};map.set(key,series);}
+        series.episodes.push({...ep,season:m?+m[2]:1,number:m?+m[3]:series.episodes.length+1});
+      }
+      if(end<state.episodes.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
     }
-    state.seriesIndex=[...map.values()].map(s=>{s.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);return s;});
+    state.seriesIndex=[...map.values()];
+    for(let i=0;i<state.seriesIndex.length;i+=100){
+      for(const s of state.seriesIndex.slice(i,i+100))s.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);
+      if(i+100<state.seriesIndex.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    }
     return state.seriesIndex;
   }
   function setHero(item,isSeries){
@@ -69,7 +79,7 @@
     const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries);
     return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" src="'+esc(poster(item))+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.src=\'https://placehold.co/400x600/393130/eee?text=FILMY\'"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
   }
-  function allItems(){return state.view==="series"?seriesGroups():state.movies;}
+  function allItems(){return state.view==="series"?(state.seriesIndex||[]):state.movies;}
   function sortedItems(items,isSeries){
     const copy=items.slice();
     copy.sort((a,b)=>{
@@ -116,19 +126,28 @@
       state.page=+b.dataset.page;render();$(".content-area").scrollIntoView({behavior:"smooth",block:"start"});
     }));
   }
+  let shelfRenderToken=0;
   function showShelves(items,isSeries){
-    const root=$("#shelves"),buckets=new Map();
+    const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
     items.forEach(item=>{const name=cleanCategory(item.group,isSeries);if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(item);});
+    const shelves=[...buckets.entries()];let index=0;
     root.innerHTML="";
-    for(const [name,list] of buckets){
-      const shelf=document.createElement("section");shelf.className="shelf category-shelf";
-      shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row carousel-row">'+list.slice(0,8).map(x=>makeCard(x,isSeries)).join("")+'</div>';
-      root.appendChild(shelf);
-      bindCards(shelf,list.slice(0,8),isSeries);
-      shelf.querySelector(".see-all").addEventListener("click",()=>{
-        state.category=name;state.categoryView=name;state.page=1;$("#category-filter").value=name;render(true);
-      });
+    function appendBatch(){
+      if(token!==shelfRenderToken)return;
+      const fragment=document.createDocumentFragment(),end=Math.min(index+3,shelves.length);
+      for(;index<end;index++){
+        const [name,list]=shelves[index],visible=list.slice(0,8),shelf=document.createElement("section");
+        shelf.className="shelf category-shelf";
+        shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row carousel-row">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
+        fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
+        shelf.querySelector(".see-all").addEventListener("click",()=>{
+          state.category=name;state.categoryView=name;state.page=1;$("#category-filter").value=name;render(true);
+        });
+      }
+      root.appendChild(fragment);
+      if(index<shelves.length)requestAnimationFrame(appendBatch);
     }
+    appendBatch();
   }
   function render(resetPage){
     if(resetPage)state.page=1;
@@ -171,13 +190,27 @@
     const v=$("#video-player");v.pause();v.removeAttribute("src");v.load();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
+  let viewSwitchToken=0,seriesLoadPromise=null,moviesLoadPromise=null;
   async function changeView(view){
+    const token=++viewSwitchToken;
     window.scrollTo({top:0,behavior:"smooth"});state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.page=1;state.sort="year";
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="year";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
-    if(view==="series"&&!state.episodes.length){$("#load-status").textContent="Carregando séries em lotes…";state.episodes=await loadAllFiles(seriesFiles,3);await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesIndex=null;}
-    if(view==="movies"&&!state.movies.length){$("#load-status").textContent="Carregando todos os filmes…";state.movies=await loadAllFiles(movieFiles,2);}
+    if(view==="series"){
+      if(!state.episodes.length){
+        $("#load-status").textContent="Carregando séries em lotes…";
+        if(!seriesLoadPromise)seriesLoadPromise=loadAllFiles(seriesFiles,3).then(async data=>{state.episodes=data;await loadMeta("detalhes_series.txt",state.seriesMeta);return data;}).finally(()=>{seriesLoadPromise=null;});
+        await seriesLoadPromise;
+      }
+      if(token!==viewSwitchToken)return;
+      if(!state.seriesIndex){$("#load-status").textContent="Organizando séries…";await buildSeriesIndex();}
+    }else if(!state.movies.length){
+      $("#load-status").textContent="Carregando todos os filmes…";
+      if(!moviesLoadPromise)moviesLoadPromise=loadAllFiles(movieFiles,2).then(data=>{state.movies=data;return data;}).finally(()=>{moviesLoadPromise=null;});
+      await moviesLoadPromise;
+    }
+    if(token!==viewSwitchToken)return;
     const items=allItems();populateFilters(items,view==="series");render();
     const first=sortedItems(items,view==="series")[0];if(first)setHero(first,view==="series");
   }
