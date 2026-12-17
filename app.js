@@ -80,10 +80,10 @@
     $("#section-kicker").textContent=state.query?"BUSCA NO CATÁLOGO":"SELEÇÃO PARA VOCÊ";
     $("#result-count").textContent=items.length+" títulos";
     shelvesFor(state.view==="home"&&!state.query?items:items,isSeries);
-    $("#load-more").style.display=(state.view==="home"||state.query)?"none":"inline-block";
+    $("#load-more").style.display=(state.view==="home"||(state.view==="series"?state.seriesIndex>=seriesFiles.length:state.movieIndex>=movieFiles.length))?"none":"inline-block";
     $("#load-status").textContent="";
   }
-  async function loadNextFor(type){const old=state.view;state.view=type;await loadNext();state.view=old;}\n  async function loadNext(){
+  async function loadNext(){
     if(state.loading)return;state.loading=true;$("#load-more").disabled=true;$("#load-status").textContent="Carregando catálogo…";
     try{
       if(state.view==="series"){
@@ -114,7 +114,7 @@
   async function changeView(view){state.view=view;state.query="";state.page=1;$("#search").value="";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));if(view==="series"&&!state.seriesMetaLoaded){await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesMetaLoaded=true;}if(view==="movies"&&!state.movies.length)await loadNext();else if(view==="series"&&!state.episodes.length)await loadNext();else update();if(view==="home"&&state.movies.length)setHero(state.movies[0]);if(view==="series"&&state.episodes.length){const first=seriesGroups()[0];if(first)setHero(first,true);}}
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view)));
   $("#load-more").onclick=loadNext;$("#sort").onchange=e=>{state.sort=e.target.value;state.page=1;update();};
-  $("#search").oninput=async e=>{state.query=e.target.value.trim();state.page=1;if(state.query){const type=state.view==="series"?"series":"movies";if(type==="movies"){while(state.movieIndex<movieFiles.length)await loadNextFor("movies");}else{if(!state.seriesMetaLoaded){await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesMetaLoaded=true;}while(state.seriesIndex<seriesFiles.length)await loadNextFor("series");}}update();};
+  $("#search").oninput=e=>{state.query=e.target.value.trim();state.page=1;update();};
   $("#search-toggle").onclick=()=>{$(".searchbox").style.display="flex";$("#search").focus();};
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
