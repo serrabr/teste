@@ -131,3 +131,17 @@
     box-shadow:0 4px 13px rgba(233,184,75,.25) !important;
   }
 }
+
+
+/* FILMY: abas adicionais e canais ao vivo */
+.hero[hidden]{display:none!important}
+.topnav .nav-link{white-space:nowrap}
+.live-shelf .poster-wrap{aspect-ratio:16/9;background:#302928}
+.live-shelf .poster-wrap img{object-fit:contain;padding:10%}
+.live-shelf .poster-wrap:after{display:none}
+.live-shelf .card-play{opacity:1;transform:translate(-50%,-50%) scale(.82)}
+@media(max-width:600px){
+  .topbar{gap:9px}
+  .topnav{gap:8px;min-width:0}
+  .nav-link{font-size:10px}
+}
