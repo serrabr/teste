@@ -3,7 +3,7 @@
   const movieFiles = ["FILMES/filmes_part01.m3u","FILMES/filmes_part02.m3u","FILMES/filmes_part03.m3u"];
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const $ = s => document.querySelector(s);
-  const state = {view:"home",movieIndex:0,seriesIndex:0,movies:[],episodes:[],movieMeta:new Map(),seriesMeta:new Map(),movieMetaLoaded:false,seriesMetaLoaded:false,active:null,hero:null,query:"",sort:"default",loading:false};
+  const state = {view:"home",movieIndex:0,seriesIndex:0,movies:[],episodes:[],movieMeta:new Map(),seriesMeta:new Map(),movieMetaLoaded:false,seriesMetaLoaded:false,active:null,hero:null,query:"",sort:"default",page:1,pageSize:24,loading:false,searchLoading:false};
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   function parseM3U(text){
@@ -50,27 +50,40 @@
   function shelvesFor(items,isSeries=false){
     const root=$("#shelves");root.innerHTML="";
     if(!items.length){root.innerHTML='<div class="empty-state">Nenhum título encontrado nesta seleção.</div>';return;}
-    const buckets=new Map();
-    if(state.query||state.view!=="home"||state.sort!=="default")buckets.set(state.query?"Resultados da busca":state.view==="movies"?"Filmes":state.view==="series"?"Séries":"Catálogo",items);
-    else for(const item of items){const group=(item.group||"Outros").replace(/^Filmes\s*\|\s*/i,"").replace(/^Séries\s*\|\s*/i,"");if(!buckets.has(group))buckets.set(group,[]);buckets.get(group).push(item);}
-    for(const [name,list] of buckets){const shelf=document.createElement("section");shelf.className="shelf";shelf.innerHTML='<h3 class="shelf-title">'+esc(name)+'</h3><div class="card-row">'+list.slice(0,18).map(x=>makeCard(x,isSeries)).join("")+'</div>';root.appendChild(shelf);}
-    root.querySelectorAll(".media-card").forEach(card=>card.addEventListener("click",()=>{const key=card.dataset.key;const item=items.find(x=>(x.key||x.url)===key);if(item)openItem(item,isSeries,false);}));
+    if(state.view==="home"&&!state.query){
+      const buckets=new Map();
+      for(const item of items){const group=(item.group||"Outros").replace(/^Filmes\\s*\\|\\s*/i,"");if(!buckets.has(group))buckets.set(group,[]);buckets.get(group).push(item);}
+      for(const [name,list] of buckets){
+        const shelf=document.createElement("section");shelf.className="shelf";
+        shelf.innerHTML='<h3 class="shelf-title">'+esc(name)+' <span class="shelf-count">'+list.length+'</span></h3><div class="card-row carousel-row">'+list.slice(0,30).map(x=>makeCard(x,false)).join("")+'</div>';
+        root.appendChild(shelf);
+      }
+      root.querySelectorAll(".media-card").forEach(card=>card.addEventListener("click",()=>{const item=items.find(x=>(x.key||x.url)===card.dataset.key);if(item)openItem(item,false,false);}));
+      return;
+    }
+    const pages=Math.max(1,Math.ceil(items.length/state.pageSize));state.page=Math.min(state.page,pages);
+    const shown=items.slice((state.page-1)*state.pageSize,state.page*state.pageSize);
+    const grid=document.createElement("section");grid.className="shelf";
+    grid.innerHTML='<div class="card-row catalog-grid">'+shown.map(x=>makeCard(x,isSeries)).join("")+'</div>';
+    root.appendChild(grid);
+    root.querySelectorAll(".media-card").forEach(card=>card.addEventListener("click",()=>{const item=shown.find(x=>(x.key||x.url)===card.dataset.key);if(item)openItem(item,isSeries,false);}));
+    if(pages>1){const nav=document.createElement("div");nav.className="pagination";nav.innerHTML='<button '+(state.page===1?'disabled':'')+' data-page="prev">Anterior</button><span>Página '+state.page+' de '+pages+'</span><button '+(state.page===pages?'disabled':'')+' data-page="next">Próxima</button>';root.appendChild(nav);nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{state.page+=b.dataset.page==="next"?1:-1;update();document.querySelector(".content-area").scrollIntoView({behavior:"smooth"});});}
   }
   function update(){
-    let isSeries=state.view==="series";let items=isSeries?seriesGroups():state.movies;
-    if(state.view==="home")items=state.movies.slice(0,18);
-    if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm((metadata(x,isSeries).synopsis)||"").includes(q));}
+    const isSeries=state.view==="series";
+    let items=isSeries?seriesGroups():state.movies;
+    if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm(metadata(x,isSeries).synopsis||"").includes(q));}
     if(state.sort==="az")items.sort((a,b)=>a.title.localeCompare(b.title,"pt-BR"));
     if(state.sort==="year")items.sort((a,b)=>(+yearOf(b,isSeries)||0)-(+yearOf(a,isSeries)||0));
     if(state.sort==="rating")items.sort((a,b)=>(+ratingOf(b,isSeries)||0)-(+ratingOf(a,isSeries)||0));
     $("#section-title").textContent=state.query?"Resultados":state.view==="movies"?"Filmes":state.view==="series"?"Séries":"Em destaque";
     $("#section-kicker").textContent=state.query?"BUSCA NO CATÁLOGO":"SELEÇÃO PARA VOCÊ";
     $("#result-count").textContent=items.length+" títulos";
-    shelvesFor(items,isSeries);
-    $("#load-more").style.display=state.view==="home"||state.query?"none":"inline-block";
+    shelvesFor(state.view==="home"&&!state.query?items:items,isSeries);
+    $("#load-more").style.display=(state.view==="home"||state.query)?"none":"inline-block";
     $("#load-status").textContent="";
   }
-  async function loadNext(){
+  async function loadNextFor(type){const old=state.view;state.view=type;await loadNext();state.view=old;}\n  async function loadNext(){
     if(state.loading)return;state.loading=true;$("#load-more").disabled=true;$("#load-status").textContent="Carregando catálogo…";
     try{
       if(state.view==="series"){
@@ -98,10 +111,10 @@
   }
   function play(url,title){$("#detail-modal").classList.remove("open");$("#player-title").textContent=title||"Reproduzindo";$("#player-modal").classList.add("open");$("#player-modal").setAttribute("aria-hidden","false");const v=$("#video-player");v.src=url;v.load();v.play().catch(()=>{});}
   function closePlayer(){const v=$("#video-player");v.pause();v.removeAttribute("src");v.load();$("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");}
-  async function changeView(view){state.view=view;state.query="";$("#search").value="";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));if(view==="series"&&!state.seriesMetaLoaded){await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesMetaLoaded=true;}if(view==="movies"&&!state.movies.length)await loadNext();else if(view==="series"&&!state.episodes.length)await loadNext();else update();if(view==="home"&&state.movies.length)setHero(state.movies[0]);if(view==="series"&&state.episodes.length){const first=seriesGroups()[0];if(first)setHero(first,true);}}
+  async function changeView(view){state.view=view;state.query="";state.page=1;$("#search").value="";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));if(view==="series"&&!state.seriesMetaLoaded){await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesMetaLoaded=true;}if(view==="movies"&&!state.movies.length)await loadNext();else if(view==="series"&&!state.episodes.length)await loadNext();else update();if(view==="home"&&state.movies.length)setHero(state.movies[0]);if(view==="series"&&state.episodes.length){const first=seriesGroups()[0];if(first)setHero(first,true);}}
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view)));
-  $("#load-more").onclick=loadNext;$("#sort").onchange=e=>{state.sort=e.target.value;update();};
-  $("#search").oninput=e=>{state.query=e.target.value.trim();if(state.query&&!state.movies.length)loadNext().then(update);else update();};
+  $("#load-more").onclick=loadNext;$("#sort").onchange=e=>{state.sort=e.target.value;state.page=1;update();};
+  $("#search").oninput=async e=>{state.query=e.target.value.trim();state.page=1;if(state.query){const type=state.view==="series"?"series":"movies";if(type==="movies"){while(state.movieIndex<movieFiles.length)await loadNextFor("movies");}else{if(!state.seriesMetaLoaded){await loadMeta("detalhes_series.txt",state.seriesMeta);state.seriesMetaLoaded=true;}while(state.seriesIndex<seriesFiles.length)await loadNextFor("series");}}update();};
   $("#search-toggle").onclick=()=>{$(".searchbox").style.display="flex";$("#search").focus();};
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
@@ -111,7 +124,7 @@
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePlayer();$("#close-detail").click();}});
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
-    await Promise.all([loadMeta("detalhes.txt",state.movieMeta),loadMeta("detalhes_series.txt",state.seriesMeta)]);
+    await loadMeta("detalhes.txt",state.movieMeta);state.movieMetaLoaded=true;
     await loadNext();if(state.movies.length){setHero(state.movies[0]);update();}
     $("#load-status").textContent="";
   }
