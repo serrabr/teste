@@ -188,7 +188,7 @@
       for(;index<end;index++){
         const [name,list]=shelves[index],visible=list.slice(0,8),shelf=document.createElement("section");
         shelf.className="shelf category-shelf";
-        shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row carousel-row">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
+        shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
         fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
         shelf.querySelector(".see-all").addEventListener("click",()=>{
           state.category=name;state.categoryView=name;state.page=1;$("#category-filter").value=name;render(true);
@@ -228,20 +228,41 @@
     if(isSeries){
       const eps=item.episodes||[];
       if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
-      area.innerHTML='<div class="episode-list"><h3>Episódios disponíveis ('+eps.length+')</h3>'+eps.slice(0,100).map(ep=>'<div class="episode-row"><span>'+esc(ep.title)+'</span><button data-url="'+esc(ep.url)+'" data-title="'+esc(ep.title)+'">▶ Assistir</button></div>').join("")+'</div>';
-      area.querySelectorAll("button").forEach(b=>b.onclick=()=>play(b.dataset.url,b.dataset.title));
+      area.innerHTML='<div class="episode-list"><h3>Episódios disponíveis ('+eps.length+')</h3>'+eps.slice(0,100).map((ep,index)=>'<div class="episode-row"><span>'+esc(ep.title)+'</span><button data-episode="'+index+'">▶ Assistir</button></div>').join("")+'</div>';
+      area.querySelectorAll("[data-episode]").forEach(b=>b.onclick=()=>{const index=+b.dataset.episode;play(eps[index].url,eps[index].title,eps,index);});
     }
     $("#detail-play").style.display=isSeries?"none":"inline-block";$("#detail-play").onclick=()=>play(item.url,item.title);
     $("#detail-modal").classList.add("open");$("#detail-modal").setAttribute("aria-hidden","false");
     if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title);}
   }
-  function play(url,title){
+  let episodeQueue=null,episodeIndex=-1;
+  function updateEpisodeControls(){
+    const previous=$("#episode-previous"),next=$("#episode-next");
+    const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
+    previous.hidden=!enabled;next.hidden=!enabled;
+    previous.disabled=!enabled||episodeIndex<=0;
+    next.disabled=!enabled||episodeIndex>=episodeQueue.length-1;
+  }
+  function play(url,title,queue=null,index=-1){
+    if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
+    else{episodeQueue=null;episodeIndex=-1;}
     $("#detail-modal").classList.remove("open");$("#player-title").textContent=title||"Reproduzindo";
+    updateEpisodeControls();
     $("#player-modal").classList.add("open");$("#player-modal").setAttribute("aria-hidden","false");
     const v=$("#video-player");v.src=url;v.load();v.play().catch(()=>{});
   }
+  function moveEpisode(step){
+    if(!episodeQueue)return;
+    const nextIndex=episodeIndex+step;
+    if(nextIndex<0||nextIndex>=episodeQueue.length)return;
+    const episode=episodeQueue[nextIndex];
+    episodeIndex=nextIndex;$("#player-title").textContent=episode.title;
+    updateEpisodeControls();
+    const v=$("#video-player");v.src=episode.url;v.load();v.play().catch(()=>{});
+  }
   function closePlayer(){
     const v=$("#video-player");v.pause();v.removeAttribute("src");v.load();
+    episodeQueue=null;episodeIndex=-1;updateEpisodeControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
   let viewSwitchToken=0,moviesLoadPromise=null;
@@ -298,6 +319,8 @@
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
   $("#close-player").onclick=closePlayer;
+  $("#episode-previous").onclick=()=>moveEpisode(-1);
+  $("#episode-next").onclick=()=>moveEpisode(1);
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePlayer();$("#close-detail").click();}});
