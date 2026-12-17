@@ -4,7 +4,7 @@
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
@@ -38,12 +38,42 @@
         const rating=(line.match(/Nota TMDB:\s*([\d.]+)/)||[])[1]||"";
         const genres=(line.match(/Gêneros:\s*(.*?)\s*\|/)||[])[1]||"";
         const synopsis=(line.match(/Sinopse:\s*(.*?)\s*\|\s*Entrada:/)||[])[1]||"";
-        const value={year,rating,genres,synopsis,title};
+        const value={year,rating,genres,synopsis,title,entry};
         map.set(norm(entry),value);map.set(norm(title.replace(/\s*\(\d{4}\)$/,"")),value);
       }
     }catch(e){console.warn("Metadados indisponíveis",e);}
   }
   function metadata(item,isSeries){const map=isSeries?state.seriesMeta:state.movieMeta;return map.get(norm(item.title))||map.get(norm(item.base||""))||{};}
+  function evaluationKey(title){
+    return norm(String(title||"").replace(/\\s*\\(\\d{4}\\)\\s*$/,"").replace(/\\s*,?\\s*\\d{4}\\s*$/,""));
+  }
+  async function loadMovieEvaluation(){
+    try{
+      const response=await fetch(ROOT+"Avaliação.txt");
+      if(!response.ok)throw new Error("Arquivo Avaliação.txt indisponível");
+      const text=await response.text(),rank=new Map();
+      for(const line of text.split(/\\r?\\n/)){
+        const match=line.match(/^\\s*(\\d+)\\.\\s*(.+),\\s*(\\d{4})\\s*$/);
+        if(!match)continue;
+        const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
+        const key=evaluationKey(title);
+        if(key&&!rank.has(key))rank.set(key,{year,order});
+      }
+      state.movieEvaluation=rank;
+    }catch(error){
+      console.warn("Lista de avaliação indisponível; mantendo ordenação alfabética.",error);
+      state.movieEvaluation=new Map();
+    }
+  }
+  function movieEvaluationOf(item){
+    const meta=metadata(item,false);
+    const candidates=[item.title,item.base,meta.entry,meta.title];
+    for(const title of candidates){
+      const rank=state.movieEvaluation.get(evaluationKey(title));
+      if(rank)return rank;
+    }
+    return null;
+  }
   function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
   function yearOf(item,isSeries){return metadata(item,isSeries).year||((item.title.match(/\((\d{4})\)/)||[])[1]||"");}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
@@ -139,6 +169,12 @@
     if(cached&&cached.source===items&&cached.sort===state.sort)return cached.items;
     const copy=items.slice();
     copy.sort((a,b)=>{
+      if(!isSeries&&slot==="movies"&&state.movieEvaluation.size){
+        const rankA=movieEvaluationOf(a),rankB=movieEvaluationOf(b);
+        if(rankA&&rankB)return (rankB.year-rankA.year)||(rankA.order-rankB.order);
+        if(rankA)return -1;
+        if(rankB)return 1;
+      }
       if(state.sort==="az")return a.title.localeCompare(b.title,"pt-BR");
       if(state.sort==="rating")return (+ratingOf(b,isSeries)||0)-(+ratingOf(a,isSeries)||0);
       const diff=(+yearOf(b,isSeries)||0)-(+yearOf(a,isSeries)||0);
@@ -469,6 +505,7 @@
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
     await loadMeta("detalhes.txt",state.movieMeta);
+    await loadMovieEvaluation();
     state.movies=await loadAllFiles(movieFiles);
     populateFilters(state.movies,false);
     render();
