@@ -245,10 +245,10 @@
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
   let viewSwitchToken=0,moviesLoadPromise=null;
-  async function changeView(view){
+  async function changeView(view,source="top"){
     if(state.view===view&&view==="series"&&seriesLoadPromise)return;
     const token=++viewSwitchToken;
-    window.scrollTo({top:0,behavior:"smooth"});
+    window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
     if(view!=="series"&&state.seriesController)state.seriesController.abort();
     state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.page=1;state.sort="year";
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";$("#sort").value="year";
@@ -288,7 +288,8 @@
       if(error.name!=="AbortError"){$("#load-status").textContent="Falha ao carregar "+(view==="series"?"as séries":"os filmes")+". Tente novamente.";console.error(error);}
     }
   }
-  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view)));
+  document.querySelectorAll(".topnav [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"top")));
+  document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"sidebar")));
   $("#sort").onchange=e=>{state.sort=e.target.value;state.page=1;render(true);};
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#year-filter").onchange=e=>{state.year=e.target.value;state.categoryView="";state.page=1;render(true);};
