@@ -14,3 +14,25 @@
 .pagination button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:900px){.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.card-row.carousel-row .media-card{flex-basis:132px}}
 @media(max-width:600px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 11px}.card-row.carousel-row .media-card{flex-basis:112px}.pagination{gap:12px}}
+
+/* Navegação e catálogo modernizados */
+.view-tools{flex-wrap:wrap;justify-content:flex-end}
+.view-tools select{min-width:132px}
+.shelf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.shelf-head>div{display:flex;align-items:baseline;gap:10px}
+.shelf-head .shelf-title{margin:0}
+.shelf-count{margin:0}
+.see-all{border:1px solid #ffffff20;background:#ffffff0d;color:#e8dcd7;border-radius:20px;padding:7px 13px;font:600 10px 'DM Sans';cursor:pointer;transition:.2s}
+.see-all:hover{background:#e9b84b;color:#28211d;border-color:#e9b84b}
+.card-row.carousel-row{display:flex;overflow-x:auto;gap:16px;padding:0 2px 12px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#9a8174 transparent;overscroll-behavior-x:contain}
+.card-row.carousel-row .media-card{flex:0 0 150px;scroll-snap-align:start}
+.card-row.carousel-row::-webkit-scrollbar{height:6px}
+.card-row.carousel-row::-webkit-scrollbar-track{background:#ffffff0a;border-radius:10px}
+.card-row.carousel-row::-webkit-scrollbar-thumb{background:#806e66;border-radius:10px}
+.pagination{display:flex;align-items:center;justify-content:center;gap:7px;padding:28px 0 12px}
+.pagination .page-number{min-width:35px;height:35px;border:1px solid #ffffff20;background:#ffffff0d;color:#e8dfdb;border-radius:9px;font:600 11px 'DM Sans';cursor:pointer;transition:.2s}
+.pagination .page-number:hover,.pagination .page-number.active{background:#e9b84b;color:#28211d;border-color:#e9b84b}
+.page-ellipsis{padding:0 5px;color:#a99e9b}
+.load-row{display:none}
+@media(max-width:900px){.card-row.carousel-row .media-card{flex-basis:138px}}
+@media(max-width:600px){.view-tools{gap:7px}.view-tools select{min-width:calc(50% - 5px);flex:1}.card-row.carousel-row .media-card{flex-basis:118px}.shelf-head>div{display:block}.shelf-head .shelf-title{margin-bottom:4px}.pagination{gap:5px}.pagination .page-number{min-width:31px;height:32px}}
