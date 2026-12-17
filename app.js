@@ -54,15 +54,13 @@
         const m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:ep.title).trim(),key=norm(base);
         let series=map.get(key);
         if(!series){series={key,title:base,logo:ep.logo,episodes:[],group:ep.group};map.set(key,series);}
-        series.episodes.push({...ep,season:m?+m[2]:1,number:m?+m[3]:series.episodes.length+1});
+        ep.season=m?+m[2]:1;
+        ep.number=m?+m[3]:series.episodes.length+1;
+        series.episodes.push(ep);
       }
       if(end<state.episodes.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
     }
     state.seriesIndex=[...map.values()];
-    for(let i=0;i<state.seriesIndex.length;i+=100){
-      for(const s of state.seriesIndex.slice(i,i+100))s.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);
-      if(i+100<state.seriesIndex.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
-    }
     return state.seriesIndex;
   }
   function setHero(item,isSeries){
@@ -174,6 +172,7 @@
     const area=$("#episode-area");area.innerHTML="";
     if(isSeries){
       const eps=item.episodes||[];
+      if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
       area.innerHTML='<div class="episode-list"><h3>Episódios disponíveis ('+eps.length+')</h3>'+eps.slice(0,100).map(ep=>'<div class="episode-row"><span>'+esc(ep.title)+'</span><button data-url="'+esc(ep.url)+'" data-title="'+esc(ep.title)+'">▶ Assistir</button></div>').join("")+'</div>';
       area.querySelectorAll("button").forEach(b=>b.onclick=()=>play(b.dataset.url,b.dataset.title));
     }
