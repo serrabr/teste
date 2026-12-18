@@ -67,15 +67,15 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
 
     const nextUrl = new URL(location, currentUrl);
 
-    // O Z.NEWLive devolve um IP direto em /vauth. A Cloudflare bloqueia
-    // esse tipo de acesso (erro 1003); repetimos o mesmo caminho pelo domínio.
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nextUrl.hostname)) {
-      nextUrl.hostname = UPSTREAM_HOST;
+    // O Z.NEWLive devolve um IP direto em /vauth. Usamos o nome reverso
+    // publicado pela rede GTHost para alcançar o mesmo servidor por hostname.
+    if (/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(nextUrl.hostname)) {
+      nextUrl.hostname = AUTH_HOST;
       nextUrl.port = "";
     }
 
-    // Não permite que um redirect passe a usar um host arbitrário.
-    if (nextUrl.hostname !== UPSTREAM_HOST) {
+    // Só permite o domínio de origem e o hostname reverso do IP de autenticação.
+    if (nextUrl.hostname !== UPSTREAM_HOST && nextUrl.hostname !== AUTH_HOST) {
       await response.body?.cancel();
       throw new Error("Redirecionamento para host não autorizado.");
     }
