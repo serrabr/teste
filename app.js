@@ -676,17 +676,27 @@
       && Array.isArray(queue)&&index>=0&&index<queue.length
       && queue.every(episode=>!Array.isArray(episode.alternatives)||episode.alternatives.length===0);
   }
+  function canOfferExternalMovie(url){
+    if(activeProgress?.kind!=="movies"||state.view!=="movies"||sourceAlternatives.length!==0||!/z\.newlive/i.test(String(url||"")))return false;
+    const movie=state.movies.find(item=>item.url===url);
+    return !!movie&&findMovieAlternatives(movie).length===0;
+  }
   function offerExternalPlayback(url,queue,index){
     const button=$("#external-play"),note=$("#external-play-note");
     if(!button)return;
-    if(!canOfferExternalEpisode(url,queue,index)){hideExternalPlayback();return;}
-    const wrap=$("#external-play-wrap");
+    const isEpisode=canOfferExternalEpisode(url,queue,index);
+    const isMovie=canOfferExternalMovie(url);
+    if(!isEpisode&&!isMovie){hideExternalPlayback();return;}
+    const wrap=$("#external-play-wrap"),message=$(".external-play-title");
     if(wrap)wrap.hidden=false;
     button.hidden=false;if(note)note.hidden=false;
+    if(message)message.textContent=isMovie
+      ?"O player não conseguiu reproduzir este filme internamente."
+      :"O player não conseguiu reproduzir este episódio internamente.";
     button.onclick=()=>{
       const opened=window.open(url,"_blank");
       if(!opened)sourceStatus("O navegador bloqueou a janela. Permita pop-ups para este site nas configurações do navegador e clique novamente em “Assistir externamente”.");
-      else{opened.opener=null;sourceStatus("O link foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");}
+      else{opened.opener=null;sourceStatus("O link original foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");}
     };
   }
   function playSingleEpisodeSource(url,queue,index){
@@ -712,6 +722,33 @@
         if(token!==sourceToken||!video.paused&&!video.error)return;
         sourceStatus("O episódio está demorando ou foi bloqueado. Tente assistir externamente em outra aba.");
         offerExternalPlayback(url,queue,index);
+      },10000);
+    }
+    setVideoSource(url);
+  }
+  function playSingleMovieSource(url){
+    clearTimeout(sourceTimer);
+    sourceToken++;
+    const token=sourceToken,video=$("#video-player");
+    hideExternalPlayback();
+    video.onerror=()=>{
+      if(token!==sourceToken)return;
+      clearTimeout(sourceTimer);
+      if(canOfferExternalMovie(url)){
+        sourceStatus("Este filme não iniciou no reprodutor interno. Você pode tentar abrir diretamente em outra aba.");
+        offerExternalPlayback(url);
+      }
+    };
+    video.onplaying=()=>{
+      if(token!==sourceToken)return;
+      clearTimeout(sourceTimer);
+      hideExternalPlayback();
+    };
+    if(canOfferExternalMovie(url)){
+      sourceTimer=setTimeout(()=>{
+        if(token!==sourceToken||!video.paused&&!video.error)return;
+        sourceStatus("O filme está demorando ou foi bloqueado. Tente assistir externamente em outra aba.");
+        offerExternalPlayback(url);
       },10000);
     }
     setVideoSource(url);
@@ -790,6 +827,9 @@
     }else if(Array.isArray(queue)&&index>=0){
       renderSourceControls();sourceStatus("");
       playSingleEpisodeSource(url,queue,index);
+    }else if(activeProgress?.kind==="movies"){
+      renderSourceControls();sourceStatus("");
+      playSingleMovieSource(url);
     }else{
       renderSourceControls();sourceStatus("");
       video.onerror=null;video.onplaying=null;
