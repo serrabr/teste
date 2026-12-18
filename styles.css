@@ -818,3 +818,50 @@
   .content-area .view-tools #result-count{display:none!important}
   .content-area .view-tools{margin:0 0 12px!important}
 }
+
+
+/* Estilo 7 — Faixa cinematográfica (somente desktop) */
+@media (min-width:601px){
+  .category-shelf .shelf-head{
+    min-height:50px;
+    margin:0 0 13px;
+    padding:0 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    background:#2a241e;
+    border-left:3px solid #e9b84b;
+    border-radius:10px;
+  }
+  .category-shelf .shelf-head>div{
+    display:flex;
+    align-items:baseline;
+    gap:12px;
+    min-width:0;
+  }
+  .category-shelf .shelf-title{
+    margin:0;
+    color:#f1eeeb;
+    font:700 14px Manrope,sans-serif;
+    text-transform:uppercase;
+    letter-spacing:.15px;
+  }
+  .category-shelf .shelf-count{
+    margin:0;
+    color:#b9aea4;
+    font:500 10px 'DM Sans',sans-serif;
+  }
+  .category-shelf .see-all{
+    flex:0 0 auto;
+    padding:6px 10px;
+    border:1px solid #e9b84b55;
+    background:transparent;
+    color:#e9b84b;
+  }
+  .category-shelf .see-all:hover{
+    background:#e9b84b;
+    color:#28211d;
+    border-color:#e9b84b;
+  }
+}
