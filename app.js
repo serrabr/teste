@@ -118,8 +118,8 @@
       const response=await fetch(ROOT+"novelas_mais_bem_avaliadas.txt");
       if(!response.ok)throw new Error("Arquivo novelas_mais_bem_avaliadas.txt indisponível");
       const text=await response.text(),rank=new Map();
-      for(const line of text.split(/\\r?\\n/)){
-        const match=line.match(/^\\s*(\\d+)\\.\\s*(.+),\\s*(\\d{4})\\s*$/);
+      for(const line of text.split(/\r?\n/)){
+        const match=line.match(/^\s*(\d+)\.\s*(.+),\s*(\d{4})\s*$/);
         if(!match)continue;
         const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
         const key=evaluationKey(title);
