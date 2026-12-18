@@ -648,8 +648,10 @@
     if(controls)controls.addEventListener("keydown",event=>{if(event.key==="ArrowLeft")moveHero(-1);if(event.key==="ArrowRight")moveHero(1);});
   }
   function makeCard(item,isSeries){
-    const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries);
-    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" src="'+esc(poster(item))+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.src=\'https://placehold.co/400x600/393130/eee?text=FILMY\'"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
+    const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries),url=poster(item);
+    const srcset=/image\.tmdb\.org\/t\/p\//i.test(url)
+      ?url.replace(/\/t\/p\/[^/]+\//,"/t/p/w185/")+" 185w, "+url.replace(/\/t\/p\/[^/]+\//,"/t/p/w342/")+" 342w":"";
+    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" width="150" height="225" sizes="(max-width:600px) 32vw, (max-width:900px) 22vw, 160px" '+(srcset?'srcset="'+esc(srcset)+'" ':'')+'src="'+esc(url)+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.removeAttribute(\\'srcset\\');this.src=\\'https://placehold.co/400x600/393130/eee?text=FILMY\\'"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
   }
   function allItems(){return isSeriesView()?(state.seriesIndex||[]):state.view==="live"?state.live:state.movies;}
   function sortedItems(items,isSeries){
