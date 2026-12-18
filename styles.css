@@ -555,3 +555,35 @@
   }
   .source-switcher:not(.episode-sources) .source-navigation strong{font-size:8.5px}
 }
+
+/* Faixa de fontes compacta para todos os players no celular */
+@media(max-width:600px){
+  .source-switcher,
+  .source-switcher.episode-sources{
+    width:calc(100% - 24px);
+    max-width:390px;
+    margin:7px auto 3px;
+    padding:6px 7px;
+    border-radius:8px;
+  }
+  .source-switcher .source-status,
+  .source-switcher.episode-sources .source-status{
+    min-height:0;
+    margin-bottom:4px;
+    font-size:9px;
+    line-height:1.35;
+  }
+  .source-switcher .source-navigation,
+  .source-switcher.episode-sources .source-navigation{gap:4px}
+  .source-switcher .source-navigation strong,
+  .source-switcher.episode-sources .source-navigation strong{font-size:8.5px}
+  .source-switcher .source-navigation .episode-nav,
+  .source-switcher.episode-sources .source-navigation .episode-nav{
+    flex:0 1 auto;
+    min-width:0;
+    min-height:30px;
+    padding:5px 6px;
+    border-radius:6px;
+    font-size:8.5px;
+  }
+}
