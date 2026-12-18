@@ -1023,6 +1023,7 @@
     if(!isSeriesView(view)&&state.seriesController)state.seriesController.abort();
     if($("#live-video")){++livePlaybackToken;stopLiveSource();liveQueue=[];liveIndex=-1;liveAttempted.clear();}
     if(view!=="live"){state.liveUrl="";state.liveTitle="";}
+    if(view==="live"&&heroTimer){clearInterval(heroTimer);heroTimer=null;}
     state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.liveCategory="";state.page=1;state.sort="az";
     $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";state.sort="az";
     document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
