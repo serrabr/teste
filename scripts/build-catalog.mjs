@@ -12,8 +12,8 @@ const enc=v=>encodeURIComponent(String(v??""));
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const yearOf=v=>{const m=String(v??"").match(/(?:^|[\s(\[\-–])((?:19|20)\d{2})(?:[)\]])?\s*$/);return m?m[1]:"";};
 const attr=(s,k)=>{const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
-const titleOf=s=>{const c=s.lastIndexOf(",");return (c>=0?s.slice(c+1):attr(s,"tvg-name")).trim();};
-const addAttr=(s,k,v)=>{const c=s.lastIndexOf(","),h=c>=0?s.slice(0,c):s,t=c>=0?s.slice(c):"";return h+" "+k+'="'+v+'"'+t;};
+const titleOf=s=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[2].trim();const c=s.indexOf(",");return (c>=0?s.slice(c+1):attr(s,"tvg-name")).trim();};
+const addAttr=(s,k,v)=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[1]+" "+k+'="'+v+'",'+m[2];const c=s.indexOf(",");return c>=0?s.slice(0,c)+" "+k+'="'+v+'"'+s.slice(c):s+" "+k+'="'+v+'"';};
 const movieKey=s=>norm(String(s??"").replace(/\.(mp4|mkv|avi|mov)$/i,"").replace(/\b(19|20)\d{2}\b/g," ").replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\b/gi," ").replace(/\b(dublado|legendado|dual.?audio|nacional|completo)\b/gi," "));
 async function source(path){const value=await readFile(join(ROOT,path),"utf8");digest.update(path).update("\0").update(value);return value;}
 async function plain(path,value){const target=join(OUT,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,value,"utf8");}
