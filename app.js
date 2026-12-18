@@ -864,6 +864,8 @@
   let viewSwitchToken=0,moviesLoadPromise=null,liveLoadPromise=null;
   async function changeView(view,source="top"){
     if(state.view===view&&isSeriesView(view)&&seriesLoadPromise)return;
+    // Ao trocar de aba, encerra qualquer reprodução antes de carregar a nova página.
+    if(state.view!==view&&$("#player-modal").classList.contains("open"))closePlayer();
     const token=++viewSwitchToken;
     if(!$("#series-detail-view").hidden){$("#series-detail-view").hidden=true;$("#app-shell").classList.remove("series-page-open");}
     window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
