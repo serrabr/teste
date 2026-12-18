@@ -508,3 +508,13 @@
   .hero-support-copy small{font-size:9px;line-height:1.35}
   .hero-support-cta{min-width:49px;padding:8px 9px;font-size:9px}
 }
+/* Corrige o corte inferior do destaque quando o conteúdo cresce */
+.hero{height:auto;min-height:390px;padding-top:38px;padding-bottom:38px;overflow:visible;align-items:center}
+@media(max-width:900px){.hero{min-height:380px;padding-top:34px;padding-bottom:34px}}
+@media(max-width:600px){.hero{height:auto;min-height:0;padding:32px 23px 28px;align-items:center;overflow:visible}}
+/* QR Code textual da chave PIX */
+.pix-qr-block{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px auto 19px;padding:13px 15px 12px;width:min(100%,245px);border:1px solid rgba(233,184,75,.22);border-radius:12px;background:rgba(255,255,255,.045);text-align:center}
+.pix-qr-title{color:#e9b84b;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.pix-qr-code{display:block;width:180px;height:180px;max-width:100%;padding:8px;border-radius:8px;background:#fff;object-fit:contain}
+.pix-qr-note{max-width:220px;color:#bfb3ad;font-size:9px;line-height:1.5}
+@media(max-width:600px){.pix-qr-block{margin:15px auto;padding:11px 12px}.pix-qr-code{width:165px;height:165px}}
