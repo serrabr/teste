@@ -11,6 +11,13 @@
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
   const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
   const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
+  const movieCategoryOrder = ["Lançamentos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
+  const movieCategoryRank = new Map(movieCategoryOrder.map((name,index)=>[norm(name),index]));
+  const compareMovieCategories = (a,b) => {
+    const ra=movieCategoryRank.get(norm(a)),rb=movieCategoryRank.get(norm(b));
+    if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a.localeCompare(b,"pt-BR");
+    return a.localeCompare(b,"pt-BR");
+  };
   const isSeriesNovel = item => isNovelCategory(item);
   const visibleSeriesItems = items => state.view==="novelas" ? items.filter(isNovelCategory) : items;
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
@@ -273,8 +280,9 @@
     const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>{
       if(isSeries&&state.view==="series"){
         const ra=seriesCategoryRank.get(norm(a)),rb=seriesCategoryRank.get(norm(b));
-        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999);
+        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a.localeCompare(b,"pt-BR");
       }
+      if(state.view==="movies")return compareMovieCategories(a,b);
       return a.localeCompare(b,"pt-BR");
     });
     const years=[...new Set(items.map(x=>yearOf(x,isSeries)).filter(Boolean))].sort((a,b)=>+b-+a);
@@ -320,8 +328,9 @@
     const shelves=[...buckets.entries()].sort((a,b)=>{
       if(isSeries&&state.view==="series"){
         const ra=seriesCategoryRank.get(norm(a[0])),rb=seriesCategoryRank.get(norm(b[0]));
-        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999);
+        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a[0].localeCompare(b[0],"pt-BR");
       }
+      if(state.view==="movies")return compareMovieCategories(a[0],b[0]);
       return a[0].localeCompare(b[0],"pt-BR");
     });let index=0;
     root.innerHTML="";
