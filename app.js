@@ -663,9 +663,9 @@
     const isZNewLive=/z\.newlive/i.test(String(url||""));
     button.hidden=!isZNewLive;
     button.onclick=()=>{
-      const opened=window.open(url,"_blank","noopener,noreferrer");
+      const opened=window.open(url,"_blank");
       if(!opened)sourceStatus("O navegador bloqueou a janela. Permita pop-ups para este site nas configurações do navegador e clique novamente em “Assistir externamente”.");
-      else sourceStatus("O link foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");
+      else{opened.opener=null;sourceStatus("O link foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");}
     };
   }
   function renderSourceControls(){
