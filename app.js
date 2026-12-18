@@ -1081,19 +1081,24 @@
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
-    const [,,,movies]=await Promise.all([
+    const [,,movies]=await Promise.all([
       loadMeta("detalhes.txt",state.movieMeta),
       loadMovieEvaluation(),
-      loadMovieLaunches(),
       loadAllFiles(movieFiles,3)
     ]);
     state.movies=deduplicateMovies(movies);
-    applyMovieLaunches(state.movies);
     state.sortedCache.movies=null;
     populateFilters(state.movies,false);
     render();
     const first=sortedItems(state.movies,false)[0];if(first)setHero(first,false);
     $("#load-status").textContent="";
+    loadMovieLaunches().then(()=>{
+      try{
+        applyMovieLaunches(state.movies);
+        populateFilters(state.movies,false);
+        render();
+      }catch(error){console.error("Não foi possível aplicar Lançamentos 2026; catálogo original preservado.",error);}
+    });
   }
-  init().catch(e=>{console.error(e);$("#load-status").textContent="Não foi possível iniciar o catálogo.";});
+  init().catch(e=>{console.error("Falha ao carregar catálogo:",e);$("#load-status").textContent="Não foi possível iniciar o catálogo.";});
 })();
