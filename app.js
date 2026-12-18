@@ -657,6 +657,17 @@
   function sourceStatus(message){
     const el=$("#source-status");if(el)el.textContent=message||"";
   }
+  function offerExternalPlayback(url){
+    const button=$("#external-play");
+    if(!button)return;
+    const isZNewLive=/z\.newlive/i.test(String(url||""));
+    button.hidden=!isZNewLive;
+    button.onclick=()=>{
+      const opened=window.open(url,"_blank","noopener,noreferrer");
+      if(!opened)sourceStatus("O navegador bloqueou a janela. Permita pop-ups para este site nas configurações do navegador e clique novamente em “Assistir externamente”.");
+      else sourceStatus("O link foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");
+    };
+  }
   function renderSourceControls(){
     const box=$("#source-switcher");
     if(!box)return;
@@ -681,18 +692,19 @@
       clearTimeout(sourceTimer);
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");
+      else{sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");offerExternalPlayback(item.url);}
     };
     video.onplaying=()=>{
       if(token!==sourceToken)return;
       clearTimeout(sourceTimer);
       sourceStatus("Fonte "+(index+1)+" de "+sourceAlternatives.length+" em reprodução.");
+      $("#external-play").hidden=true;
     };
     sourceTimer=setTimeout(()=>{
       if(token!==sourceToken||!video.paused&&!video.error)return;
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else sourceStatus("O link não iniciou. Não há outras tentativas automáticas.");
+      else{sourceStatus("O link não iniciou. Não há outras tentativas automáticas.");offerExternalPlayback(item.url);}
     },12000);
     setVideoSource(item.url);
   }
@@ -721,14 +733,29 @@
     $("#detail-modal").classList.remove("open");$("#player-title").textContent=title||"Reproduzindo";
     updateEpisodeControls();
     $("#player-modal").classList.add("open");$("#player-modal").setAttribute("aria-hidden","false");
+    offerExternalPlayback(url);
+    $("#external-play").hidden=true;
     if(Array.isArray(alternatives)&&alternatives.length){
       sourceAlternatives=[{title,url},...alternatives];
       renderSourceControls();tryMovieSource(0,false);
     }else{
       renderSourceControls();sourceStatus("");
       const video=$("#video-player");
-      video.onerror=()=>{};
-      video.onplaying=null;
+      video.onerror=()=>{
+        if(/z\.newlive/i.test(url)){
+          sourceStatus("Este link não iniciou no reprodutor interno. Você pode tentar abrir diretamente em outra aba.");
+          offerExternalPlayback(url);
+        }
+      };
+      video.onplaying=()=>{$("#external-play").hidden=true;};
+      if(/z\.newlive/i.test(url)){
+        sourceTimer=setTimeout(()=>{
+          if(video.paused&&!video.error){
+            sourceStatus("O link está demorando ou foi bloqueado. Tente assistir externamente em outra aba.");
+            offerExternalPlayback(url);
+          }
+        },10000);
+      }
       setVideoSource(url);
     }
   }
