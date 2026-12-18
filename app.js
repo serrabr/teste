@@ -896,6 +896,41 @@
     $("#search-toggle").setAttribute("aria-expanded",String(opening));
     if(opening)requestAnimationFrame(()=>$("#search").focus());
   };
+  const PIX_KEY="96aa16a2-9507-4d56-b74f-d77fbaf3a929";
+  function closePixModal(){
+    $("#pix-modal").classList.remove("open");
+    $("#pix-modal").setAttribute("aria-hidden","true");
+    $("#pix-open").setAttribute("aria-expanded","false");
+  }
+  async function copyPixKey(){
+    const status=$("#pix-copy-status"),button=$("#pix-copy");
+    try{
+      if(navigator.clipboard&&window.isSecureContext){
+        await navigator.clipboard.writeText(PIX_KEY);
+      }else{
+        const field=$("#pix-key-value");
+        field.focus();field.select();field.setSelectionRange(0,field.value.length);
+        if(!document.execCommand("copy"))throw new Error("Cópia não autorizada");
+      }
+      status.textContent="Chave PIX copiada. Obrigado pela contribuição!";
+      button.textContent="Copiada!";
+    }catch(error){
+      status.textContent="Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.";
+      $("#pix-key-value").focus();$("#pix-key-value").select();
+      button.textContent="Tentar copiar novamente";
+    }
+  }
+  $("#pix-open").onclick=()=>{
+    $("#pix-modal").classList.add("open");
+    $("#pix-modal").setAttribute("aria-hidden","false");
+    $("#pix-open").setAttribute("aria-expanded","true");
+    $("#pix-copy-status").textContent="";
+    $("#pix-copy").textContent="Copiar chave";
+    requestAnimationFrame(()=>$("#pix-copy").focus());
+  };
+  $("#pix-close").onclick=closePixModal;
+  $("#pix-modal").onclick=event=>{if(event.target.id==="pix-modal")closePixModal();};
+  $("#pix-copy").onclick=copyPixKey;
   $("#continue-shortcut").onclick=()=>{$("#continue-section").scrollIntoView({behavior:"smooth",block:"start"});};
   $("#clear-resume-history").onclick=clearResumeHistory;
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
@@ -911,7 +946,7 @@
   $("#source-next").onclick=()=>tryMovieSource(sourceIndex+1,false);
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSearch();closePlayer();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSearch();closePlayer();closePixModal();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
