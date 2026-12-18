@@ -668,6 +668,10 @@
       else{opened.opener=null;sourceStatus("O link foi aberto em outra aba. Se não abrir, verifique o bloqueador de pop-ups.");}
     };
   }
+  function offerExternalSourceAfterFailures(fallbackUrl){
+    const zNewLiveSource=sourceAlternatives.find(source=>/z\.newlive/i.test(String(source.url||"")));
+    offerExternalPlayback(zNewLiveSource?.url||fallbackUrl);
+  }
   function renderSourceControls(){
     const box=$("#source-switcher");
     if(!box)return;
@@ -692,7 +696,7 @@
       clearTimeout(sourceTimer);
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");offerExternalPlayback(item.url);}
+      else{sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");offerExternalSourceAfterFailures(item.url);}
     };
     video.onplaying=()=>{
       if(token!==sourceToken)return;
