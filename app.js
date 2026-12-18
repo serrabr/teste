@@ -519,7 +519,7 @@
   }
   function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
   function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
-  function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
+  function ratingOf(item,isSeries){return metadata(item,isSeries).rating||item.rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
   let seriesLoadPromise=null;
   async function loadSeriesLogos(){
@@ -980,7 +980,7 @@
   async function resumeSavedItem(record){
     const view=record.kind==="movies"?"movies":record.kind==="novelas"?"novelas":"series";
     await changeView(view);
-    if(view!=="movies"&&seriesLoadPromise)await seriesLoadPromise;
+    if(view!=="movies"&&!state.seriesIndexLoaded)await loadSeriesCatalog();
     if(record.kind==="movies"){
       const item=state.movies.find(candidate=>candidate.url===record.url)||state.movies.find(candidate=>norm(candidate.title)===norm(record.title));
       if(!item)return;
@@ -1425,14 +1425,13 @@
     await initCatalogCache();
     movieMetaIndexPromise=loadMeta("metadata/movies/index.txt",state.movieMeta);
     const evaluationPromise=loadMovieEvaluation();
-    const launchPromise=loadMovieLaunches().then(()=>{
-      try{
-        applyMovieLaunches(state.movies);
-        populateFilters(state.movies,false);
-        if(state.view==="movies"){render();refreshHeroCarousel(true);}
-      }catch(error){console.error("Não foi possível aplicar Lançamentos 2026; catálogo original preservado.",error);}
-    });
-    await loadMoviesCatalog();
+    const catalogPromise=loadMoviesCatalog();
+    const launchPromise=catalogPromise.then(()=>loadMovieLaunches()).then(()=>{
+      applyMovieLaunches(state.movies);
+      populateFilters(state.movies,false);
+      if(state.view==="movies"){render();refreshHeroCarousel(true);}
+    }).catch(error=>console.warn("Lista de lançamentos indisponível.",error));
+    await catalogPromise;
     populateFilters(state.movies,false);
     render();refreshHeroCarousel(true);
     $("#load-status").textContent="";
