@@ -629,3 +629,93 @@
     white-space:nowrap;
   }
 }
+
+
+/* Navegação mobile: transforma a barra lateral do desktop em barra inferior horizontal */
+@media screen and (max-width:600px){
+  .topbar .topnav{display:none!important}
+
+  #app-shell{
+    padding-bottom:calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .sidebar{
+    display:flex!important;
+    position:fixed;
+    top:auto!important;
+    left:50%!important;
+    bottom:calc(10px + env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;
+    width:calc(100% - 20px);
+    max-width:440px;
+    min-height:66px;
+    flex-direction:row!important;
+    align-items:center;
+    justify-content:space-around;
+    gap:6px;
+    padding:7px 8px;
+    border:1px solid rgba(222,177,83,.34);
+    border-radius:21px;
+    background:linear-gradient(155deg,rgba(27,24,21,.97),rgba(10,10,10,.96));
+    box-shadow:0 10px 32px rgba(0,0,0,.5),inset 0 1px rgba(255,231,173,.08);
+    -webkit-backdrop-filter:blur(18px);
+    backdrop-filter:blur(18px);
+    z-index:35;
+  }
+
+  .sidebar:hover{
+    background:linear-gradient(155deg,rgba(27,24,21,.97),rgba(10,10,10,.96));
+    box-shadow:0 10px 32px rgba(0,0,0,.5),inset 0 1px rgba(255,231,173,.08);
+  }
+
+  .sidebar .side-button{
+    flex:1 1 0;
+    width:auto;
+    min-width:0;
+    max-width:92px;
+    height:50px;
+    padding:4px 2px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    border-radius:13px;
+    transform:none!important;
+    touch-action:manipulation;
+  }
+
+  .sidebar .side-letter{
+    font-size:17px;
+    line-height:1;
+  }
+
+  .sidebar .side-button[data-view="movies"]::after{content:"Filmes"}
+  .sidebar .side-button[data-view="series"]::after{content:"Séries"}
+  .sidebar .side-button[data-view="novelas"]::after{content:"Novelas"}
+  .sidebar .side-button.side-live::after{content:"Ao vivo"}
+
+  .sidebar .side-button::after{
+    color:inherit;
+    font:700 8px/1.1 'DM Sans',sans-serif;
+    letter-spacing:.25px;
+    white-space:nowrap;
+  }
+
+  .sidebar .side-button.side-live{
+    flex-direction:column;
+    gap:2px;
+  }
+
+  .sidebar .side-button.side-live .live-mark{
+    width:19px;
+    height:19px;
+  }
+
+  .sidebar .side-button.side-live .live-word{display:none}
+
+  .sidebar .side-button:hover,
+  .sidebar .side-button.selected:hover{
+    transform:none!important;
+  }
+}
