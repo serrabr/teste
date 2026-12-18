@@ -671,10 +671,13 @@
   }
   function canOfferExternalEpisode(url,queue,index){
     const kind=activeProgress?.kind;
+    const episode=Array.isArray(queue)&&index>=0&&index<queue.length?queue[index]:null;
+    // A elegibilidade é por episódio: alternativas em outra temporada não bloqueiam este link único.
     return /z\.newlive/i.test(String(url||""))
       && (kind==="series"||kind==="novelas")
-      && Array.isArray(queue)&&index>=0&&index<queue.length
-      && queue.every(episode=>!Array.isArray(episode.alternatives)||episode.alternatives.length===0);
+      && !!episode
+      && String(episode.url||"")===String(url||"")
+      && (!Array.isArray(episode.alternatives)||episode.alternatives.length===0);
   }
   function canOfferExternalMovie(url){
     if(activeProgress?.kind!=="movies"||state.view!=="movies"||sourceAlternatives.length!==0||!/z\.newlive/i.test(String(url||"")))return false;
