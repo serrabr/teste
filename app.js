@@ -932,6 +932,12 @@
     watchButton.style.setProperty("display","inline-flex","important");
     watchButton.style.setProperty("visibility","visible","important");
     watchButton.style.setProperty("opacity","1","important");
+    watchButton.style.setProperty("background-color","#e9b84b","important");
+    watchButton.style.setProperty("color","#211d1d","important");
+    watchButton.style.setProperty("border","1px solid #f6d47a","important");
+    watchButton.style.setProperty("box-shadow","0 4px 16px rgba(0,0,0,.32)","important");
+    watchButton.style.setProperty("filter","none","important");
+    watchButton.style.setProperty("pointer-events","auto","important");
     watchButton.onclick=()=>play(item.url,item.title,null,-1,findMovieAlternatives(item),movieProgressContext(item,item.url));
     $("#detail-modal").classList.add("open");
     $("#detail-modal").setAttribute("aria-hidden","false");
