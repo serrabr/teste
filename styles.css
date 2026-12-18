@@ -304,9 +304,9 @@
 
 /* Barra lateral premium: letras F/S/N e selo LIVE em dourado */
 .sidebar{
-  left:24px;
+  left:18px;
   gap:12px;
-  padding:13px 9px;
+  padding:13px 5px;
   border:1px solid rgba(222,177,83,.25);
   border-radius:24px;
   background:linear-gradient(155deg,rgba(27,24,21,.96),rgba(10,10,10,.94));
@@ -317,7 +317,7 @@
   box-shadow:0 16px 42px rgba(0,0,0,.55),0 0 22px rgba(207,157,62,.08);
 }
 .side-button{
-  width:48px;height:48px;
+  width:38px;height:48px;
   display:flex;align-items:center;justify-content:center;
   border:1px solid transparent;border-radius:15px;
   background:transparent;color:#d8c9a8;
@@ -335,9 +335,9 @@
   box-shadow:0 0 18px rgba(214,165,69,.13),inset 0 1px rgba(255,232,182,.12);
 }
 .side-button.selected:hover{transform:translateY(-1px)}
-.side-letter{font-size:23px;font-weight:800;line-height:1;text-shadow:0 1px 12px rgba(226,181,91,.18)}
+.side-letter{font-size:21px;font-weight:800;line-height:1;text-shadow:0 1px 12px rgba(226,181,91,.18)}
 .side-button.side-live{position:relative;flex-direction:column;gap:0;color:#d7b66e}
-.side-button.side-live .live-mark{width:31px;height:31px;display:block;overflow:visible}
+.side-button.side-live .live-mark{width:27px;height:27px;display:block;overflow:visible}
 .side-button.side-live .live-word{
   margin-top:-2px;font:800 7px/1 Manrope,'DM Sans',sans-serif;
   letter-spacing:1.7px;color:#f2d28a;
