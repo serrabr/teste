@@ -4,14 +4,14 @@
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
   const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
   const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
-  const movieCategoryOrder = ["Lançamentos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
+  const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
   const movieCategoryRank = new Map(movieCategoryOrder.map((name,index)=>[norm(name),index]));
   const compareMovieCategories = (a,b) => {
     const ra=movieCategoryRank.get(norm(a)),rb=movieCategoryRank.get(norm(b));
@@ -83,6 +83,52 @@
       console.warn("Lista de avaliação indisponível; mantendo ordenação alfabética.",error);
       state.movieEvaluation=new Map();
     }
+  }
+  async function loadMovieLaunches(){
+    if(state.movieLaunchesLoaded)return;
+    try{
+      const response=await fetch(ROOT+"filmes_2026_lancamentos.txt");
+      if(!response.ok)throw new Error("Arquivo filmes_2026_lancamentos.txt indisponível");
+      const text=await response.text(),entries=[];
+      for(const line of text.split(/\r?\n/)){
+        const match=line.match(/^\s*\d+\.\s*(.+),\s*(20\d{2}),\s*(\d{2})\/(\d{2})\/(\d{4})\s*$/);
+        if(!match)continue;
+        const title=match[1].trim(),year=match[2];
+        const date=match[5]+"-"+match[4]+"-"+match[3];
+        entries.push({title,year,date,key:movieMatchKey(title)});
+      }
+      state.movieLaunches=entries;
+    }catch(error){
+      console.warn("Lista de lançamentos 2026 indisponível.",error);
+      state.movieLaunches=[];
+    }
+    state.movieLaunchesLoaded=true;
+  }
+  function applyMovieLaunches(items){
+    if(!state.movieLaunches.length)return;
+    const used=new Set();
+    for(const entry of state.movieLaunches){
+      const candidates=items.filter(item=>{
+        if(used.has(item.url))return false;
+        const year=String(yearOf(item,false)||"");
+        return (!year||year===entry.year)&&similarMovieTitle(item.title,entry.title);
+      });
+      if(!candidates.length)continue;
+      candidates.sort((a,b)=>{
+        const exactA=movieMatchKey(a.title)===entry.key?1:0;
+        const exactB=movieMatchKey(b.title)===entry.key?1:0;
+        return exactB-exactA;
+      });
+      const item=candidates[0];
+      used.add(item.url);
+      item.launch2026Date=entry.date;
+      if(!yearOf(item,false))item.m3uYear=entry.year;
+      item.group="Filmes | Lançamentos 2026";
+    }
+    for(const item of items){
+      if(cleanCategory(item.group,false)==="Lançamentos")item.group="Filmes | Mais Pedidos";
+    }
+    state.sortedCache.movies=null;
   }
   function movieEvaluationOf(item){
     const meta=metadata(item,false);
@@ -377,7 +423,9 @@
       if(token!==shelfRenderToken)return;
       const fragment=document.createDocumentFragment(),end=Math.min(index+3,shelves.length);
       for(;index<end;index++){
-        const [name,list]=shelves[index],visible=list.slice(0,8),shelf=document.createElement("section");
+        const [name,list]=shelves[index];
+        if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
+        const visible=list.slice(0,8),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
         fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
@@ -472,6 +520,7 @@
     if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm(metadata(x,isSeries).synopsis||"").includes(q));}
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
+    if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
@@ -1021,9 +1070,11 @@
     const [,,movies]=await Promise.all([
       loadMeta("detalhes.txt",state.movieMeta),
       loadMovieEvaluation(),
+      loadMovieLaunches(),
       loadAllFiles(movieFiles,3)
     ]);
     state.movies=deduplicateMovies(movies);
+    applyMovieLaunches(state.movies);
     state.sortedCache.movies=null;
     populateFilters(state.movies,false);
     render();
