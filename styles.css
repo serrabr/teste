@@ -776,3 +776,48 @@
   .content-area .section-heading>div:first-child{margin-bottom:4px!important}
   .shelf-head{margin-bottom:6px}
 }
+
+
+/* Total de títulos ao lado do nome da seção: discreto e legível em todas as telas */
+.content-area .section-title-row{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:9px;
+}
+.content-area .section-title-row #section-title{margin:0}
+.content-area .section-title-row #result-count{
+  display:inline-flex;
+  align-items:center;
+  color:#c9bcae;
+  background:#ffffff0b;
+  border:1px solid #e9b84b45;
+  border-radius:20px;
+  padding:3px 9px;
+  font:600 11px/1.35 'DM Sans',sans-serif;
+  letter-spacing:.15px;
+  white-space:nowrap;
+}
+@media screen and (max-width:600px){
+  .content-area .section-heading{
+    display:flex!important;
+    flex-direction:column;
+    align-items:stretch;
+    gap:9px!important;
+  }
+  .content-area .section-heading>div:first-child{
+    display:block;
+    margin:0!important;
+  }
+  .content-area .section-title-row{
+    gap:8px;
+  }
+  .content-area .section-title-row #result-count{
+    padding:2px 8px;
+    font-size:10px;
+  }
+  .content-area .view-tools #result-count{display:none!important}
+  .content-area .view-tools{
+    margin:0 0 12px!important;
+  }
+}
