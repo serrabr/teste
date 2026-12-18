@@ -103,6 +103,7 @@ for(const shard of shards){
 await plain("series/index.txt",seriesIndex.join("\n")+"\n");
 
 for(const path of ["Avaliação.txt","avaliação series.txt","novelas_mais_bem_avaliadas.txt","filmes_2026_lancamentos.txt","CanaisOn.m3u"])await plain(path,await source(path));
+digest.update("scripts/build-catalog.mjs").update(await readFile(join(ROOT,"scripts/build-catalog.mjs")));
 const version=BUILD_VERSION+"-"+digest.digest("hex").slice(0,20);
 await plain("version.txt",version+"\n");
 console.log("FILMY catalog built",{
