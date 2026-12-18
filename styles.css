@@ -415,3 +415,25 @@
  .source-navigation strong{font-size:10px}
  .source-status{font-size:10px;line-height:1.45}
 }
+
+
+/* FILMY — Continuar assistindo: filmes, séries e novelas */
+.continue-section{margin:26px 0 34px;padding:20px 22px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:linear-gradient(110deg,rgba(190,150,95,.09),rgba(255,255,255,.018) 60%,transparent)}
+.continue-section[hidden]{display:none!important}
+.continue-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.continue-heading .eyebrow{margin:0 0 5px}
+.continue-heading h2{margin:0;font-size:22px}
+.continue-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.continue-item{position:relative;min-width:0}
+.continue-card{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:9px 34px 9px 9px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.035);color:inherit;text-align:left;cursor:pointer}
+.continue-card:hover{border-color:rgba(205,169,116,.5);background:rgba(255,255,255,.06)}
+.continue-card img{width:48px;height:66px;flex:0 0 48px;object-fit:cover;border-radius:6px;background:#252525}
+.continue-info{display:grid;gap:5px;min-width:0;width:100%}
+.continue-info strong{overflow:hidden;color:#f6f0e8;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.continue-info small{overflow:hidden;color:#aaa3a0;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.continue-progress,.continue-series-track{display:block;height:3px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.13)}
+.continue-progress i,.continue-series-track i{display:block;height:100%;border-radius:inherit;background:#c9a56d}
+.continue-remove{position:absolute;top:5px;right:5px;z-index:2;width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:#292521;color:#fff;font:600 18px/1 Arial,sans-serif;cursor:pointer}
+.continue-remove:hover{background:#9c3030}
+@media(max-width:900px){.continue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.continue-section{margin:18px 0 24px;padding:14px 12px}.continue-heading h2{font-size:18px}.continue-grid{grid-template-columns:1fr;gap:9px}.continue-card{padding:8px 34px 8px 8px}.continue-card img{width:43px;height:58px;flex-basis:43px}.continue-info strong{font-size:11px}.continue-info small{font-size:9px}}
