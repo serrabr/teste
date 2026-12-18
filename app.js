@@ -1081,7 +1081,7 @@
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
-    const [,,movies]=await Promise.all([
+    const [,,,movies]=await Promise.all([
       loadMeta("detalhes.txt",state.movieMeta),
       loadMovieEvaluation(),
       loadMovieLaunches(),
