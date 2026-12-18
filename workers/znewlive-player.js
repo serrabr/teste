@@ -12,7 +12,8 @@ function corsHeaders() {
     "Access-Control-Expose-Headers":
       "Content-Length, Content-Range, Accept-Ranges, Content-Type, " +
       "Last-Modified, ETag, X-Proxy-Upstream-Status, " +
-      "X-Proxy-Upstream-Type, X-Proxy-Final-Host",
+      "X-Proxy-Upstream-Type, X-Proxy-Final-Host, " +
+      "X-Proxy-Redirect-Host, X-Proxy-Redirect-Rewritten, X-Proxy-Worker-Version",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -42,6 +43,8 @@ function isRedirect(status) {
 async function fetchFollowingSafeRedirects(startUrl, request) {
   let currentUrl = new URL(startUrl);
   const headers = buildUpstreamHeaders(request);
+  let lastRedirectHost = "";
+  let rewroteIpRedirect = false;
 
   for (let count = 0; count <= MAX_REDIRECTS; count++) {
     const response = await fetch(currentUrl.toString(), {
@@ -52,12 +55,22 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
     });
 
     if (!isRedirect(response.status)) {
-      return { response, finalHost: currentUrl.hostname };
+      return {
+        response,
+        finalHost: currentUrl.hostname,
+        lastRedirectHost,
+        rewroteIpRedirect
+      };
     }
 
     const location = response.headers.get("Location");
     if (!location) {
-      return { response, finalHost: currentUrl.hostname };
+      return {
+        response,
+        finalHost: currentUrl.hostname,
+        lastRedirectHost,
+        rewroteIpRedirect
+      };
     }
 
     if (count === MAX_REDIRECTS) {
@@ -66,15 +79,16 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
     }
 
     const nextUrl = new URL(location, currentUrl);
+    lastRedirectHost = nextUrl.hostname;
 
-    // O Z.NEWLive devolve um IP direto em /vauth. Usamos o nome reverso
-    // publicado pela rede GTHost para alcançar o mesmo servidor por hostname.
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nextUrl.hostname)) {
+    // O Z.NEWLive devolve um IP direto em /vauth. Testamos o hostname reverso
+    // associado ao IP sem expor o caminho ou o token nos cabeçalhos de diagnóstico.
+    if (/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(nextUrl.hostname)) {
       nextUrl.hostname = AUTH_HOST;
       nextUrl.port = "";
+      rewroteIpRedirect = true;
     }
 
-    // Só permite o domínio de origem e o hostname reverso do IP de autenticação.
     if (nextUrl.hostname !== UPSTREAM_HOST && nextUrl.hostname !== AUTH_HOST) {
       await response.body?.cancel();
       throw new Error("Redirecionamento para host não autorizado.");
@@ -110,7 +124,7 @@ export default {
     const startUrl = `http://${UPSTREAM_HOST}${incomingUrl.pathname}${incomingUrl.search}`;
 
     try {
-      const { response: upstream, finalHost } =
+      const { response: upstream, finalHost, lastRedirectHost, rewroteIpRedirect } =
         await fetchFollowingSafeRedirects(startUrl, request);
 
       const responseHeaders = new Headers(upstream.headers);
@@ -124,6 +138,9 @@ export default {
         upstream.headers.get("Content-Type") || "não informado"
       );
       responseHeaders.set("X-Proxy-Final-Host", finalHost);
+      responseHeaders.set("X-Proxy-Redirect-Host", lastRedirectHost || "nenhum");
+      responseHeaders.set("X-Proxy-Redirect-Rewritten", String(rewroteIpRedirect));
+      responseHeaders.set("X-Proxy-Worker-Version", "auth-host-diagnostic-1");
 
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
