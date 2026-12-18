@@ -446,3 +446,10 @@
 .episode-sources .source-navigation .episode-nav{min-height:32px;padding:6px 9px;font-size:10px}
 .episode-sources .source-navigation strong{font-size:10px}
 @media(max-width:600px){.source-switcher.episode-sources{max-width:100%;margin:9px 12px 4px;padding:7px 8px}.episode-sources .source-navigation .episode-nav{min-height:34px;padding:6px 7px;font-size:9px}}
+
+/* Aviso de pop-ups da reprodução externa */
+.external-play-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:9px;margin:10px 3px 2px}
+#external-play-note{position:relative;max-width:650px;margin:0;padding:11px 14px 11px 42px;border:1px solid rgba(233,184,75,.42);border-radius:8px;background:linear-gradient(110deg,rgba(233,184,75,.15),rgba(233,184,75,.07));color:#f4d995;font-size:11px;font-weight:600;line-height:1.55;letter-spacing:.05px;box-shadow:0 3px 14px rgba(0,0,0,.16)}
+#external-play-note:before{content:"!";position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;display:grid;place-items:center;border:1px solid rgba(244,217,149,.72);border-radius:50%;color:#f4d995;font-size:13px;font-weight:800;line-height:1}
+#external-play-note[hidden]{display:none}
+@media(max-width:600px){.external-play-wrap{gap:8px;margin:9px 1px 2px}#external-play-note{max-width:100%;padding:10px 11px 10px 38px;font-size:10px;line-height:1.5}#external-play-note:before{left:11px}}
