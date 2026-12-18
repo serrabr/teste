@@ -119,13 +119,11 @@
       if(!response.ok)throw new Error("Arquivo novelas_mais_bem_avaliadas.txt indisponível");
       const text=await response.text(),rank=new Map();
       for(const line of text.split(/\r?\n/)){
-        const match=line.match(/^\s*(\d+)\.\s*(.+),\s*(\d{4})\s*$/);
+        const match=line.match(/^\s*(\d+)\.\s*(.+?)(?:,\s*\d{4})?\s*$/);
         if(!match)continue;
-        const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
+        const order=Number(match[1]),title=match[2].trim();
         const key=evaluationKey(title);
-        if(!key)continue;
-        if(!rank.has(key))rank.set(key,[]);
-        rank.get(key).push({year,order});
+        if(key&&!rank.has(key))rank.set(key,order);
       }
       state.novelEvaluation=rank;
     }catch(error){
@@ -138,10 +136,9 @@
   function novelEvaluationOf(item){
     const meta=metadata(item,true);
     const candidates=[item.title,item.base,meta.entry,meta.title];
-    const year=Number(yearOf(item,true))||0;
     for(const title of candidates){
-      const entries=state.novelEvaluation.get(evaluationKey(title));
-      if(entries&&entries.length)return entries.find(entry=>!year||entry.year===year)||entries[0];
+      const order=state.novelEvaluation.get(evaluationKey(title));
+      if(order!==undefined)return order;
     }
     return null;
   }
@@ -295,9 +292,9 @@
       }
       if(isSeries&&state.view==="novelas"&&state.novelEvaluation.size){
         const rankA=novelEvaluationOf(a),rankB=novelEvaluationOf(b);
-        if(rankA&&rankB)return rankA.order-rankB.order;
-        if(rankA)return -1;
-        if(rankB)return 1;
+        if(rankA!==null&&rankB!==null)return rankA-rankB;
+        if(rankA!==null)return -1;
+        if(rankB!==null)return 1;
       }
       if(isSeries&&state.view==="series"&&state.seriesEvaluation.size){
         const rankA=seriesEvaluationOf(a),rankB=seriesEvaluationOf(b);
