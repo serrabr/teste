@@ -9,6 +9,9 @@
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
+  const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
+  const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
+  const isSeriesNovel = item => isNovelCategory(item);
   const visibleSeriesItems = items => state.view==="novelas" ? items.filter(isNovelCategory) : items;
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -260,7 +263,14 @@
   }
   function populateFilters(items,isSeries){
     if(state.view==="live"||state.view==="novelas"){state.category="";state.year="";return;}
-    const categories=[...new Set(items.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    const categoryItems=state.view==="series"?items.filter(x=>!isSeriesNovel(x)):items;
+    const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>{
+      if(isSeries&&state.view==="series"){
+        const ra=seriesCategoryRank.get(norm(a)),rb=seriesCategoryRank.get(norm(b));
+        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999);
+      }
+      return a.localeCompare(b,"pt-BR");
+    });
     const years=[...new Set(items.map(x=>yearOf(x,isSeries)).filter(Boolean))].sort((a,b)=>+b-+a);
     const cat=$("#category-filter"),yr=$("#year-filter");
     const oldCat=state.category,oldYear=state.year;
@@ -299,8 +309,15 @@
   let shelfRenderToken=0;
   function showShelves(items,isSeries){
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
+    if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
     items.forEach(item=>{const name=cleanCategory(item.group,isSeries);if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(item);});
-    const shelves=[...buckets.entries()];let index=0;
+    const shelves=[...buckets.entries()].sort((a,b)=>{
+      if(isSeries&&state.view==="series"){
+        const ra=seriesCategoryRank.get(norm(a[0])),rb=seriesCategoryRank.get(norm(b[0]));
+        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999);
+      }
+      return a[0].localeCompare(b[0],"pt-BR");
+    });let index=0;
     root.innerHTML="";
     function appendBatch(){
       if(token!==shelfRenderToken)return;
@@ -397,6 +414,7 @@
     if(state.view==="live"){renderLive();$("#section-title").textContent="Ao Vivo";$("#section-kicker").textContent="CANAIS DISPONÍVEIS";$("#result-count").textContent=state.live.length+" canais";$("#load-status").textContent="";return;}
     let items=sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(isNovelCategory);
+    else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
     if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm(metadata(x,isSeries).synopsis||"").includes(q));}
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
