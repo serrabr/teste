@@ -267,7 +267,7 @@
       for(const entry of entries){
         const value={year:entry.year,rating:entry.rating,genres:entry.genres,synopsis:entry.synopsis,title:entry.title,entry:entry.entry,shard:entry.shard};
         map.set(norm(entry.entry),value);
-        map.set(norm(entry.title.replace(/s*(d{4})$/,"")),value);
+        map.set(norm(entry.title.replace(/\s*\(\d{4}\)$/,"")),value);
       }
       return entries.length;
     }catch(e){console.warn("Metadados indisponíveis",e);return 0;}
@@ -1305,6 +1305,7 @@
     if(view!=="live"){state.liveUrl="";state.liveTitle="";}
     if(view==="live"&&heroTimer){clearInterval(heroTimer);heroTimer=null;}
     state.view=view;restoreViewState(view);
+    if(state.query)ensureSearchMetadata().catch(error=>console.warn("Busca por sinopses indisponível.",error));
     $("#category-filter").value=state.category;$("#year-filter").value=state.year;
     document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
     $("#hero").hidden=view==="live";
