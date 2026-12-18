@@ -1,5 +1,4 @@
 const UPSTREAM_HOST = "z.newlive.cfd";
-const AUTH_HOST = "141-38-111-172.clients.gthost.com";
 const ALLOWED_ORIGIN = "https://serrabr.github.io";
 const MAX_REDIRECTS = 5;
 
@@ -13,7 +12,8 @@ function corsHeaders() {
       "Content-Length, Content-Range, Accept-Ranges, Content-Type, " +
       "Last-Modified, ETag, X-Proxy-Upstream-Status, " +
       "X-Proxy-Upstream-Type, X-Proxy-Final-Host, " +
-      "X-Proxy-Redirect-Host, X-Proxy-Redirect-Rewritten, X-Proxy-Worker-Version",
+      "X-Proxy-Redirect-Host, X-Proxy-Redirect-Rewritten, X-Proxy-Worker-Version, " +
+      "X-Proxy-Upstream-CF-Error-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -44,7 +44,6 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
   let currentUrl = new URL(startUrl);
   const headers = buildUpstreamHeaders(request);
   let lastRedirectHost = "";
-  let rewroteIpRedirect = false;
 
   for (let count = 0; count <= MAX_REDIRECTS; count++) {
     const response = await fetch(currentUrl.toString(), {
@@ -58,8 +57,7 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
       return {
         response,
         finalHost: currentUrl.hostname,
-        lastRedirectHost,
-        rewroteIpRedirect
+        lastRedirectHost
       };
     }
 
@@ -68,8 +66,7 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
       return {
         response,
         finalHost: currentUrl.hostname,
-        lastRedirectHost,
-        rewroteIpRedirect
+        lastRedirectHost
       };
     }
 
@@ -81,15 +78,10 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
     const nextUrl = new URL(location, currentUrl);
     lastRedirectHost = nextUrl.hostname;
 
-    // O Z.NEWLive devolve um IP direto em /vauth. Testamos o hostname reverso
-    // associado ao IP sem expor o caminho ou o token nos cabeçalhos de diagnóstico.
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nextUrl.hostname)) {
-      nextUrl.hostname = AUTH_HOST;
-      nextUrl.port = "";
-      rewroteIpRedirect = true;
-    }
-
-    if (nextUrl.hostname !== UPSTREAM_HOST && nextUrl.hostname !== AUTH_HOST) {
+    // Só permite o host original ou o IP público exato usado pelo /vauth.
+    // Mantemos o IP no URL para preservar o destino real do redirecionamento.
+    const isExpectedAuthIp = nextUrl.hostname === "172.111.38.141";
+    if (nextUrl.hostname !== UPSTREAM_HOST && !isExpectedAuthIp) {
       await response.body?.cancel();
       throw new Error("Redirecionamento para host não autorizado.");
     }
@@ -124,7 +116,7 @@ export default {
     const startUrl = `http://${UPSTREAM_HOST}${incomingUrl.pathname}${incomingUrl.search}`;
 
     try {
-      const { response: upstream, finalHost, lastRedirectHost, rewroteIpRedirect } =
+      const { response: upstream, finalHost, lastRedirectHost } =
         await fetchFollowingSafeRedirects(startUrl, request);
 
       const responseHeaders = new Headers(upstream.headers);
@@ -139,8 +131,12 @@ export default {
       );
       responseHeaders.set("X-Proxy-Final-Host", finalHost);
       responseHeaders.set("X-Proxy-Redirect-Host", lastRedirectHost || "nenhum");
-      responseHeaders.set("X-Proxy-Redirect-Rewritten", String(rewroteIpRedirect));
-      responseHeaders.set("X-Proxy-Worker-Version", "auth-host-diagnostic-1");
+      responseHeaders.set("X-Proxy-Redirect-Rewritten", "false");
+      responseHeaders.set("X-Proxy-Worker-Version", "direct-ip-diagnostic-2");
+      responseHeaders.set(
+        "X-Proxy-Upstream-CF-Error-Type",
+        upstream.headers.get("cf-error-type") || "none"
+      );
 
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
