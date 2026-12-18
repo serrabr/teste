@@ -415,7 +415,7 @@
     $("#detail-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
     $("#episode-area").innerHTML="";
     $("#detail-play").style.display="inline-flex";
-    $("#detail-play").onclick=()=>play(item.url,item.title);
+    $("#detail-play").onclick=()=>play(item.url,item.title,null,-1,findMovieAlternatives(item));
     $("#detail-modal").classList.add("open");
     $("#detail-modal").setAttribute("aria-hidden","false");
     if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title);}
@@ -449,7 +449,78 @@
     }catch{}
     return original;
   }
-  let hlsInstance=null;
+  let hlsInstance=null,sourceAlternatives=[],sourceIndex=-1,sourceAttempted=new Set(),sourceTimer=null,sourceToken=0;
+  function movieMatchKey(title){
+    return norm(String(title||"")
+      .replace(/\\.(mp4|mkv|avi|mov)$/i,"")
+      .replace(/\\b(19|20)\\d{2}\\b/g," ")
+      .replace(/\\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\\b/gi," ")
+      .replace(/\\b(dublado|legendado|dual.?audio|nacional|completo)\\b/gi," "));
+  }
+  function similarMovieTitle(a,b){
+    const x=movieMatchKey(a),y=movieMatchKey(b);
+    if(!x||!y)return false;
+    if(x===y)return true;
+    const A=new Set(x.split(" ").filter(Boolean)),B=new Set(y.split(" ").filter(Boolean));
+    const intersection=[...A].filter(t=>B.has(t)).length;
+    const overlap=intersection/Math.max(A.size,B.size);
+    const shorter=Math.min(x.length,y.length),longer=Math.max(x.length,y.length);
+    return overlap>=.82||(shorter>=8&&longer/shorter<=1.18&&overlap>=.7);
+  }
+  function findMovieAlternatives(item){
+    if(!item||!state.movies.length)return [];
+    const yearA=yearOf(item,false);
+    return state.movies.filter(candidate=>{
+      if(candidate.url===item.url)return false;
+      const yearB=yearOf(candidate,false);
+      if(yearA&&yearB&&yearA!==yearB)return false;
+      return similarMovieTitle(item.title,candidate.title);
+    }).reduce((list,candidate)=>{
+      if(!list.some(x=>x.url===candidate.url))list.push(candidate);
+      return list;
+    },[]).slice(0,19);
+  }
+  function sourceStatus(message){
+    const el=$("#source-status");if(el)el.textContent=message||"";
+  }
+  function renderSourceControls(){
+    const box=$("#source-switcher");
+    if(!box)return;
+    const total=sourceAlternatives.length;
+    box.hidden=total<2;
+    if(total<2){sourceStatus("");return;}
+    $("#source-position").textContent="Link "+(sourceIndex+1)+" de "+total;
+    $("#source-previous").disabled=sourceIndex<=0;
+    $("#source-next").disabled=sourceIndex>=total-1;
+  }
+  function tryMovieSource(index,automatic=false){
+    if(index<0||index>=sourceAlternatives.length)return;
+    clearTimeout(sourceTimer);
+    sourceIndex=index;sourceAttempted.add(index);
+    const item=sourceAlternatives[index],token=++sourceToken,video=$("#video-player");
+    $("#player-title").textContent=item.title;
+    renderSourceControls();
+    sourceStatus(automatic?"Link não respondeu. Tentando o próximo link ("+(index+1)+" de "+sourceAlternatives.length+")…":"Reproduzindo link "+(index+1)+" de "+sourceAlternatives.length+"…");
+    video.onerror=()=>{
+      if(token!==sourceToken)return;
+      clearTimeout(sourceTimer);
+      const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
+      if(next>=0)tryMovieSource(next,true);
+      else sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");
+    };
+    video.onplaying=()=>{
+      if(token!==sourceToken)return;
+      clearTimeout(sourceTimer);
+      sourceStatus("Fonte "+(index+1)+" de "+sourceAlternatives.length+" em reprodução.");
+    };
+    sourceTimer=setTimeout(()=>{
+      if(token!==sourceToken||!video.paused&&!video.error)return;
+      const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
+      if(next>=0)tryMovieSource(next,true);
+      else sourceStatus("O link não iniciou. Não há outras tentativas automáticas.");
+    },12000);
+    setVideoSource(item.url);
+  }
   function setVideoSource(url,video=$("#video-player")){
     const v=video;
     if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}
@@ -458,13 +529,23 @@
       hlsInstance.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
     }else{v.src=proxiedMediaUrl(url);v.load();v.play().catch(()=>{});}
   }
-  function play(url,title,queue=null,index=-1){
+  function play(url,title,queue=null,index=-1,alternatives=null){
+    clearTimeout(sourceTimer);sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;sourceToken++;
     if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
     else{episodeQueue=null;episodeIndex=-1;}
     $("#detail-modal").classList.remove("open");$("#player-title").textContent=title||"Reproduzindo";
     updateEpisodeControls();
     $("#player-modal").classList.add("open");$("#player-modal").setAttribute("aria-hidden","false");
-    setVideoSource(url);
+    if(Array.isArray(alternatives)&&alternatives.length){
+      sourceAlternatives=[{title,url},...alternatives];
+      renderSourceControls();tryMovieSource(0,false);
+    }else{
+      renderSourceControls();sourceStatus("");
+      const video=$("#video-player");
+      video.onerror=()=>{};
+      video.onplaying=null;
+      setVideoSource(url);
+    }
   }
   function moveEpisode(step){
     if(!episodeQueue)return;
@@ -476,8 +557,10 @@
     setVideoSource(episode.url);
   }
   function closePlayer(){
+    clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
     const v=$("#video-player");v.pause();if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}v.removeAttribute("src");v.load();
-    episodeQueue=null;episodeIndex=-1;updateEpisodeControls();
+    v.onerror=null;v.onplaying=null;sourceStatus("");
+    episodeQueue=null;episodeIndex=-1;updateEpisodeControls();renderSourceControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
   let viewSwitchToken=0,moviesLoadPromise=null,liveLoadPromise=null;
@@ -565,6 +648,8 @@
   $("#close-player").onclick=closePlayer;
   $("#episode-previous").onclick=()=>moveEpisode(-1);
   $("#episode-next").onclick=()=>moveEpisode(1);
+  $("#source-previous").onclick=()=>tryMovieSource(sourceIndex-1,false);
+  $("#source-next").onclick=()=>tryMovieSource(sourceIndex+1,false);
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSearch();closePlayer();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
