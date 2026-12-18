@@ -738,3 +738,40 @@
     line-height:1 !important;
   }
 }
+
+
+/* Ajustes solicitados: restaurar menu superior e compactar cabeçalho do catálogo */
+/* As contagens das prateleiras ficam ocultas no PC e no celular. */
+.shelf-count{display:none!important}
+
+/* O rótulo vazio não reserva espaço acima do nome da página. */
+#section-kicker:empty{display:none!important}
+
+/* Aproxima o catálogo do destaque sem alterar os cards ou filtros. */
+.content-area{padding-top:18px;padding-bottom:18px}
+.content-area .section-heading{margin-bottom:10px}
+.shelf-head{margin-bottom:8px}
+
+@media screen and (max-width:600px){
+  /* Mantém as abas no topo e conserva também a barra inferior. */
+  .topbar .topnav{
+    display:flex!important;
+    flex:1 1 auto;
+    min-width:0;
+    justify-content:space-evenly;
+    gap:4px;
+  }
+  .topbar .topnav .nav-link{
+    flex:0 0 auto;
+    min-width:0;
+    padding:0;
+    font-size:9px;
+    white-space:nowrap;
+  }
+
+  /* Mais espaço útil entre o destaque e o início das categorias. */
+  .content-area{padding:10px 16px 14px!important}
+  .content-area .section-heading{margin-bottom:9px!important}
+  .content-area .section-heading>div:first-child{margin-bottom:4px!important}
+  .shelf-head{margin-bottom:6px}
+}
