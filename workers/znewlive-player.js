@@ -29,14 +29,14 @@ function buildUpstreamHeaders(request) {
   const headers = new Headers();
 
   // Preserva Range para início, pausa e avanço dentro do vídeo.
+  // Não encaminha Origin/Referer do FILMY ao host de mídia:
+  // a autenticação final pode rejeitar esses cabeçalhos do site intermediário.
   const forwardedHeaders = [
     "Range",
     "If-Range",
     "If-None-Match",
     "If-Modified-Since",
     "User-Agent",
-    "Referer",
-    "Origin",
     "Accept",
     "Accept-Language"
   ];
