@@ -16,11 +16,11 @@
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function extractM3UYear(value){
-    const match=String(value||"").match(/(?:^|[\\s(\\[\\-–])((?:19|20)\\d{2})(?:[)\\]])?\\s*$/);
+    const match=String(value||"").match(/(?:^|[\s(\[\-–])((?:19|20)\d{2})(?:[)\]])?\s*$/);
     return match?match[1]:"";
   }
   function parseM3U(text){
-    const lines=text.split(/\\r?\\n/),out=[];
+    const lines=text.split(/\r?\n/),out=[];
     for(let i=0;i<lines.length;i++){
       if(!lines[i].startsWith("#EXTINF"))continue;
       const info=lines[i],url=(lines[i+1]||"").trim();if(!url||url.startsWith("#"))continue;
