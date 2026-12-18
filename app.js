@@ -658,7 +658,8 @@
     const el=$("#source-status");if(el)el.textContent=message||"";
   }
   function hideExternalPlayback(){
-    const button=$("#external-play"),note=$("#external-play-note");
+    const wrap=$("#external-play-wrap"),button=$("#external-play"),note=$("#external-play-note");
+    if(wrap)wrap.hidden=true;
     if(button){button.hidden=true;button.onclick=null;}
     if(note)note.hidden=true;
   }
@@ -673,6 +674,8 @@
     const button=$("#external-play"),note=$("#external-play-note");
     if(!button)return;
     if(!canOfferExternalEpisode(url,queue,index)){hideExternalPlayback();return;}
+    const wrap=$("#external-play-wrap");
+    if(wrap)wrap.hidden=false;
     button.hidden=false;if(note)note.hidden=false;
     button.onclick=()=>{
       const opened=window.open(url,"_blank");
