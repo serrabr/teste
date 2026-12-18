@@ -466,6 +466,7 @@
   async function resumeSavedItem(record){
     const view=record.kind==="movies"?"movies":record.kind==="novelas"?"novelas":"series";
     await changeView(view);
+    if(view!=="movies"&&seriesLoadPromise)await seriesLoadPromise;
     if(record.kind==="movies"){
       const item=state.movies.find(candidate=>candidate.url===record.url)||state.movies.find(candidate=>norm(candidate.title)===norm(record.title));
       if(!item)return;
