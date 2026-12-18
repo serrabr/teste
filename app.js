@@ -4,7 +4,7 @@
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
@@ -112,6 +112,39 @@
     }
     state.seriesEvaluationLoaded=true;
   }
+  async function loadNovelEvaluation(){
+    if(state.novelEvaluationLoaded)return;
+    try{
+      const response=await fetch(ROOT+"novelas_mais_bem_avaliadas.txt");
+      if(!response.ok)throw new Error("Arquivo novelas_mais_bem_avaliadas.txt indisponível");
+      const text=await response.text(),rank=new Map();
+      for(const line of text.split(/\\r?\\n/)){
+        const match=line.match(/^\\s*(\\d+)\\.\\s*(.+),\\s*(\\d{4})\\s*$/);
+        if(!match)continue;
+        const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
+        const key=evaluationKey(title);
+        if(!key)continue;
+        if(!rank.has(key))rank.set(key,[]);
+        rank.get(key).push({year,order});
+      }
+      state.novelEvaluation=rank;
+    }catch(error){
+      console.warn("Lista de novelas mais bem avaliadas indisponível; mantendo a ordenação atual.",error);
+      state.novelEvaluation=new Map();
+    }
+    state.novelEvaluationLoaded=true;
+    state.sortedCache.series=null;
+  }
+  function novelEvaluationOf(item){
+    const meta=metadata(item,true);
+    const candidates=[item.title,item.base,meta.entry,meta.title];
+    const year=Number(yearOf(item,true))||0;
+    for(const title of candidates){
+      const entries=state.novelEvaluation.get(evaluationKey(title));
+      if(entries&&entries.length)return entries.find(entry=>!year||entry.year===year)||entries[0];
+    }
+    return null;
+  }
   function seriesEvaluationOf(item){
     const meta=metadata(item,true);
     const candidates=[item.title,item.base,meta.entry,meta.title];
@@ -175,7 +208,7 @@
       const metadataTask=state.seriesMetaLoaded
         ? Promise.resolve()
         : loadMeta("detalhes_series.txt",state.seriesMeta).then(()=>{state.seriesMetaLoaded=true;});
-      await Promise.all([metadataTask,loadSeriesEvaluation(),loadSeriesLogos()]);
+      await Promise.all([metadataTask,loadSeriesEvaluation(),loadSeriesLogos(),loadNovelEvaluation()]);
       const batch=1800;
       for(let fileIndex=state.seriesLoadedCount;fileIndex<seriesFiles.length;fileIndex++){
         if(controller.signal.aborted||!isSeriesView())return;
@@ -251,12 +284,18 @@
   function allItems(){return isSeriesView()?(state.seriesIndex||[]):state.view==="live"?state.live:state.movies;}
   function sortedItems(items,isSeries){
     const slot=state.view==="live"?"live":isSeries?"series":"movies",cached=state.sortedCache[slot];
-    if(cached&&cached.source===items&&cached.sort===state.sort)return cached.items;
+    if(cached&&cached.source===items&&cached.sort===state.sort&&cached.view===state.view)return cached.items;
     const copy=items.slice();
     copy.sort((a,b)=>{
       if(!isSeries&&slot==="movies"&&state.movieEvaluation.size){
         const rankA=movieEvaluationOf(a),rankB=movieEvaluationOf(b);
         if(rankA&&rankB)return (rankB.year-rankA.year)||(rankA.order-rankB.order);
+        if(rankA)return -1;
+        if(rankB)return 1;
+      }
+      if(isSeries&&state.view==="novelas"&&state.novelEvaluation.size){
+        const rankA=novelEvaluationOf(a),rankB=novelEvaluationOf(b);
+        if(rankA&&rankB)return rankA.order-rankB.order;
         if(rankA)return -1;
         if(rankB)return 1;
       }
@@ -271,7 +310,7 @@
       const diff=(+yearOf(b,isSeries)||0)-(+yearOf(a,isSeries)||0);
       return diff||a.title.localeCompare(b.title,"pt-BR");
     });
-    state.sortedCache[slot]={source:items,sort:state.sort,items:copy};
+    state.sortedCache[slot]={source:items,sort:state.sort,view:state.view,items:copy};
     return copy;
   }
   function populateFilters(items,isSeries){
