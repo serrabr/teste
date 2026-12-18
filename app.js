@@ -647,8 +647,29 @@
     const shorter=Math.min(x.length,y.length),longer=Math.max(x.length,y.length);
     return overlap>=.82||(shorter>=8&&longer/shorter<=1.18&&overlap>=.7);
   }
+  function deduplicateMovies(items){
+    const unique=[],byKey=new Map();
+    for(const movie of items){
+      const titleKey=movieMatchKey(movie.title);
+      if(!titleKey){unique.push({...movie,alternatives:[]});continue;}
+      const year=String(yearOf(movie,false)||"");
+      const key=titleKey+"|"+year;
+      const existing=byKey.get(key);
+      if(!existing){
+        const primary={...movie,alternatives:[]};
+        byKey.set(key,primary);unique.push(primary);continue;
+      }
+      if(movie.url&&movie.url!==existing.url&&!existing.alternatives.some(source=>source.url===movie.url)){
+        existing.alternatives.push({title:movie.title,url:movie.url,logo:movie.logo||"",group:movie.group||""});
+      }
+      if(!existing.logo&&movie.logo)existing.logo=movie.logo;
+    }
+    return unique;
+  }
   function findMovieAlternatives(item){
-    if(!item||!state.movies.length)return [];
+    if(!item)return [];
+    if(Array.isArray(item.alternatives))return item.alternatives;
+    if(!state.movies.length)return [];
     const yearA=yearOf(item,false);
     return state.movies.filter(candidate=>{
       if(candidate.url===item.url)return false;
@@ -658,7 +679,7 @@
     }).reduce((list,candidate)=>{
       if(!list.some(x=>x.url===candidate.url))list.push(candidate);
       return list;
-    },[]).slice(0,19);
+    },[]);
   }
   function sourceStatus(message){
     const el=$("#source-status");if(el)el.textContent=message||"";
@@ -911,7 +932,7 @@
       }
       if(!state.movies.length){
         $("#load-status").textContent="Carregando todos os filmes…";
-        if(!moviesLoadPromise)moviesLoadPromise=loadAllFiles(movieFiles,2).then(data=>{state.movies=data;state.sortedCache.movies=null;return data;}).finally(()=>{moviesLoadPromise=null;});
+        if(!moviesLoadPromise)moviesLoadPromise=loadAllFiles(movieFiles,2).then(data=>{state.movies=deduplicateMovies(data);state.sortedCache.movies=null;return state.movies;}).finally(()=>{moviesLoadPromise=null;});
         await moviesLoadPromise;
       }
       if(token!==viewSwitchToken)return;
@@ -1002,7 +1023,8 @@
       loadMovieEvaluation(),
       loadAllFiles(movieFiles,3)
     ]);
-    state.movies=movies;
+    state.movies=deduplicateMovies(movies);
+    state.sortedCache.movies=null;
     populateFilters(state.movies,false);
     render();
     const first=sortedItems(state.movies,false)[0];if(first)setHero(first,false);
