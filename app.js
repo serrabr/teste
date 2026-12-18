@@ -423,7 +423,8 @@
     const used=new Set();
     for(const entry of state.movieLaunches){
       const candidates=items.filter(item=>{
-        if(used.has(item.url))return false;
+        const identity=item.id||item.key||item.title;
+        if(used.has(identity))return false;
         const year=String(yearOf(item,false)||"");
         return (!year||year===entry.year)&&similarLaunchMovieTitle(item.title,entry.title);
       });
@@ -434,7 +435,7 @@
         return exactB-exactA;
       });
       const item=candidates[0];
-      used.add(item.url);
+      used.add(item.id||item.key||item.title);
       item.launch2026Date=entry.date;
       if(!yearOf(item,false))item.m3uYear=entry.year;
       item.group="Filmes | Lançamentos 2026";
