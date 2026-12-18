@@ -15,13 +15,19 @@
   const visibleSeriesItems = items => state.view==="novelas" ? items.filter(isNovelCategory) : items;
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function extractM3UYear(value){
+    const match=String(value||"").match(/(?:^|[\\s(\\[\\-–])((?:19|20)\\d{2})(?:[)\\]])?\\s*$/);
+    return match?match[1]:"";
+  }
   function parseM3U(text){
-    const lines=text.split(/\r?\n/),out=[];
+    const lines=text.split(/\\r?\\n/),out=[];
     for(let i=0;i<lines.length;i++){
       if(!lines[i].startsWith("#EXTINF"))continue;
       const info=lines[i],url=(lines[i+1]||"").trim();if(!url||url.startsWith("#"))continue;
-      const comma=info.lastIndexOf(","),title=(comma>=0?info.slice(comma+1):attr(info,"tvg-name")).trim();
-      out.push({title:title||attr(info,"tvg-name")||"Sem título",logo:attr(info,"tvg-logo"),group:attr(info,"group-title")||"Outros",id:attr(info,"tvg-id"),url});
+      const comma=info.lastIndexOf(","),tvgName=attr(info,"tvg-name"),group=attr(info,"group-title")||"Outros";
+      const title=(comma>=0?info.slice(comma+1):tvgName).trim();
+      const m3uYear=extractM3UYear(tvgName)||extractM3UYear(title)||extractM3UYear(group.split("|").pop());
+      out.push({title:title||tvgName||"Sem título",logo:attr(info,"tvg-logo"),group,id:attr(info,"tvg-id"),url,m3uYear});
     }return out;
   }
   async function loadFile(path,signal){const r=await fetch(ROOT+path,signal?{signal}:{});if(!r.ok)throw new Error("Falha ao carregar "+path);return parseM3U(await r.text());}
@@ -112,7 +118,7 @@
     return null;
   }
   function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
-  function yearOf(item,isSeries){return metadata(item,isSeries).year||((item.title.match(/\((\d{4})\)/)||[])[1]||"");}
+  function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
   let seriesLoadPromise=null;
