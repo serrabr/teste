@@ -1281,40 +1281,49 @@
     episodeQueue=null;episodeIndex=-1;activeProgress=null;updateEpisodeControls();renderSourceControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
-  let viewSwitchToken=0,moviesLoadPromise=null,liveLoadPromise=null;
+  const viewMemory=Object.create(null);
+  function saveViewState(view=state.view){
+    viewMemory[view]={query:state.query,sort:state.sort,page:state.page,category:state.category,
+      year:state.year,categoryView:state.categoryView,liveCategory:state.liveCategory};
+  }
+  function restoreViewState(view){
+    const saved=viewMemory[view]||{query:"",sort:"az",page:1,category:"",year:"",categoryView:"",liveCategory:""};
+    state.query=saved.query||"";state.sort=saved.sort||"az";state.page=saved.page||1;
+    state.category=saved.category||"";state.year=saved.year||"";
+    state.categoryView=saved.categoryView||"";state.liveCategory=saved.liveCategory||"";
+    $("#search").value=state.query;
+  }
+  let viewSwitchToken=0,liveLoadPromise=null;
   async function changeView(view,source="top"){
-    if(state.view===view&&isSeriesView(view)&&seriesLoadPromise)return;
-    // Ao trocar de aba, encerra qualquer reprodução antes de carregar a nova página.
+    if(state.view!==view)saveViewState(state.view);
     if(state.view!==view&&$("#player-modal").classList.contains("open"))closePlayer();
     const token=++viewSwitchToken;
     if(!$("#series-detail-view").hidden){$("#series-detail-view").hidden=true;$("#app-shell").classList.remove("series-page-open");}
     window.scrollTo({top:0,behavior:source==="sidebar"?"auto":"smooth"});
-    if(!isSeriesView(view)&&state.seriesController)state.seriesController.abort();
     if($("#live-video")){++livePlaybackToken;stopLiveSource();liveQueue=[];liveIndex=-1;liveAttempted.clear();}
     if(view!=="live"){state.liveUrl="";state.liveTitle="";}
     if(view==="live"&&heroTimer){clearInterval(heroTimer);heroTimer=null;}
-    state.view=view;state.query="";state.category="";state.year="";state.categoryView="";state.liveCategory="";state.page=1;state.sort="az";
-    $("#search").value="";$("#category-filter").value="";$("#year-filter").value="";state.sort="az";
+    state.view=view;restoreViewState(view);
+    $("#category-filter").value=state.category;$("#year-filter").value=state.year;
     document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
     $("#hero").hidden=view==="live";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
+    $(".content-area").classList.add("view-changing");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>$(".content-area").classList.remove("view-changing")));
     try{
       if(isSeriesView()){
-        const existing=state.seriesIndex||[],visible=visibleSeriesItems(existing);
-        if(existing.length){
-          populateFilters(visible,true);render();
-          refreshHeroCarousel(true);
+        if(state.seriesIndexLoaded){
+          populateFilters(visibleSeriesItems(state.seriesIndex),true);
+          render();refreshHeroCarousel(true);
         }else{
           $("#load-status").textContent="Preparando catálogo de "+(view==="novelas"?"novelas":"séries")+"…";
           render();
         }
-        if(!state.seriesIndex||state.seriesLoadedCount<seriesFiles.length){
+        if(!state.seriesIndexLoaded){
           loadSeriesCatalog(token).catch(error=>{
-            if(error.name!=="AbortError"&&isSeriesView()){
-              $("#load-status").textContent="Falha ao carregar "+(state.view==="novelas"?"as novelas":"as séries")+". Tente novamente.";
-              console.error(error);
-            }
+            $("#load-status").textContent="Falha ao carregar o índice de séries. Tente novamente.";
+            console.error(error);
           });
         }
         return;
@@ -1326,22 +1335,16 @@
           await liveLoadPromise;
         }
         if(token!==viewSwitchToken)return;
-        populateFilters(state.live,false);render();
-        $("#load-status").textContent="";
+        populateFilters(state.live,false);render();$("#load-status").textContent="";
         return;
       }
-      if(!state.movies.length){
-        $("#load-status").textContent="Carregando todos os filmes…";
-        if(!moviesLoadPromise)moviesLoadPromise=loadAllFiles(movieFiles,2).then(data=>{state.movies=deduplicateMovies(data);state.sortedCache.movies=null;return state.movies;}).finally(()=>{moviesLoadPromise=null;});
-        await moviesLoadPromise;
-      }
+      if(!state.movies.length)await loadMoviesCatalog();
       if(token!==viewSwitchToken)return;
-      const items=allItems();populateFilters(items,false);render();
-      refreshHeroCarousel(true);
+      populateFilters(state.movies,false);render();refreshHeroCarousel(true);
       $("#load-status").textContent="";
     }catch(error){
-      if(error.name!=="AbortError"&&token===viewSwitchToken){
-        $("#load-status").textContent="Falha ao carregar "+(view==="live"?"os canais":view==="novelas"?"as novelas":view==="series"?"as séries":"os filmes")+". Tente novamente.";
+      if(token===viewSwitchToken){
+        $("#load-status").textContent="Falha ao carregar "+(view==="live"?"os canais":"os filmes")+". Tente novamente.";
         console.error(error);
       }
     }
