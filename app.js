@@ -473,7 +473,7 @@
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
-    $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"EXPLORE O CATÁLOGO";
+    $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
     $("#load-status").textContent="";
     $("#load-more")?.remove();
