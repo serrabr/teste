@@ -587,3 +587,45 @@
     font-size:8.5px;
   }
 }
+
+
+/* Ajuste final: controles de links realmente compactos no celular */
+@media (max-width:600px){
+  #source-switcher.source-switcher{
+    box-sizing:border-box;
+    width:calc(100% - 36px);
+    max-width:310px;
+    margin:5px auto 2px;
+    padding:4px 5px;
+    border-radius:7px;
+  }
+  #source-switcher .source-status{
+    min-height:0;
+    margin:0 0 2px;
+    font-size:7.5px;
+    line-height:1.2;
+  }
+  #source-switcher .source-navigation{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+  }
+  #source-switcher .source-navigation strong{
+    flex:0 0 auto;
+    font-size:7px;
+    line-height:1;
+  }
+  #source-switcher .source-navigation .episode-nav{
+    flex:1 1 0;
+    width:0;
+    min-width:0;
+    min-height:0;
+    height:24px;
+    padding:2px 3px;
+    border-radius:5px;
+    font-size:7px;
+    line-height:1;
+    white-space:nowrap;
+  }
+}
