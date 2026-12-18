@@ -388,3 +388,14 @@
     box-shadow:0 4px 12px rgba(0,0,0,.22) !important;
   }
 }
+
+
+/* Busca mobile: campo em linha própria abaixo do menu, sem sobreposição */
+@media screen and (max-width:600px){
+  .topbar{position:relative;z-index:30;overflow:visible}
+  .topbar .searchbox{display:none;width:auto;height:48px;position:absolute;top:calc(100% + 8px);left:12px;right:12px;z-index:40;padding:0 15px;background:#352d2b;border:1px solid rgba(233,184,75,.65);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+  .topbar.search-open .searchbox{display:flex}
+  .topbar .searchbox input{font-size:16px;min-height:44px;color:#fff;touch-action:manipulation}
+  .topbar .searchbox span{flex:0 0 auto}
+  .topbar #search-toggle{position:relative;z-index:41;min-width:36px;min-height:40px;touch-action:manipulation}
+}
