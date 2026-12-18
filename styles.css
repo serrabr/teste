@@ -919,3 +919,41 @@
   position:relative;
   z-index:6;
 }
+
+
+/* Correção específica do botão Assistir na ficha do filme: contraste permanente. */
+#detail-modal #detail-play.primary-button,
+#detail-modal #detail-play.primary-button:link,
+#detail-modal #detail-play.primary-button:visited,
+#detail-modal #detail-play.primary-button:hover,
+#detail-modal #detail-play.primary-button:focus,
+#detail-modal #detail-play.primary-button:active {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:42px !important;
+  padding:12px 22px !important;
+  background:#e9b84b !important;
+  color:#211d1d !important;
+  -webkit-text-fill-color:#211d1d !important;
+  border:1px solid #f6d47a !important;
+  border-radius:7px !important;
+  box-shadow:0 4px 16px rgba(0,0,0,.32) !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  filter:none !important;
+  clip:auto !important;
+  clip-path:none !important;
+  pointer-events:auto !important;
+  text-shadow:none !important;
+  transform:none;
+}
+#detail-modal .detail-body {
+  position:relative;
+  z-index:2;
+  opacity:1 !important;
+  visibility:visible !important;
+}
+#detail-modal #detail-play.primary-button:hover {
+  background:#f5ca6a !important;
+}
