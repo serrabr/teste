@@ -396,12 +396,6 @@
     const hero=$("#hero"),controls=$("#hero-carousel-controls");
     hero.addEventListener("mouseenter",()=>{heroPaused=true;});
     hero.addEventListener("mouseleave",()=>{heroPaused=false;});
-    let touchStart=0;
-    hero.addEventListener("touchstart",event=>{touchStart=event.changedTouches[0]?.clientX||0;},{passive:true});
-    hero.addEventListener("touchend",event=>{
-      const end=event.changedTouches[0]?.clientX||0,delta=end-touchStart;
-      if(Math.abs(delta)>55)moveHero(delta<0?1:-1);
-    },{passive:true});
     if(controls)controls.addEventListener("keydown",event=>{if(event.key==="ArrowLeft")moveHero(-1);if(event.key==="ArrowRight")moveHero(1);});
   }
   function makeCard(item,isSeries){
