@@ -957,3 +957,33 @@
 #detail-modal #detail-play.primary-button:hover {
   background:#f5ca6a !important;
 }
+
+
+/* Botão Assistir agora do destaque: contraste permanente em repouso. */
+#hero .hero-actions #hero-play.primary-button,
+#hero .hero-actions #hero-play.primary-button:link,
+#hero .hero-actions #hero-play.primary-button:visited,
+#hero .hero-actions #hero-play.primary-button:hover,
+#hero .hero-actions #hero-play.primary-button:focus,
+#hero .hero-actions #hero-play.primary-button:active {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:42px !important;
+  padding:12px 22px !important;
+  background:#e9b84b !important;
+  color:#211d1d !important;
+  -webkit-text-fill-color:#211d1d !important;
+  border:1px solid #f6d47a !important;
+  border-radius:7px !important;
+  box-shadow:0 4px 16px rgba(0,0,0,.32) !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  filter:none !important;
+  clip:auto !important;
+  clip-path:none !important;
+  pointer-events:auto !important;
+  text-shadow:none !important;
+  transform:none;
+}
+#hero .hero-actions { opacity:1 !important; visibility:visible !important; }
