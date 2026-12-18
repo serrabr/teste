@@ -855,7 +855,18 @@
     if(state.view==="novelas"||state.categoryView||state.query||state.category||state.year)showGrid(items,isSeries);
     else showShelves(items,isSeries);
   }
-  function openItem(item,isSeries,playNow){
+  async function openItem(item,isSeries,playNow){
+    const viewAtOpen=state.view;
+    try{
+      $("#load-status").textContent="Preparando detalhes…";
+      if(isSeries)await ensureSeriesEpisodes(item);else await ensureMovieDetails(item);
+      await ensureSynopsis(item,isSeries);
+    }catch(error){
+      $("#load-status").textContent="Não foi possível carregar os detalhes deste título. Tente novamente.";
+      console.error(error);return;
+    }
+    if(state.view!==viewAtOpen)return;
+    $("#load-status").textContent="";
     const meta=metadata(item,isSeries);
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries),detailParts=[];
     if(y)detailParts.push(esc(y));
@@ -960,13 +971,13 @@
     if(record.kind==="movies"){
       const item=state.movies.find(candidate=>candidate.url===record.url)||state.movies.find(candidate=>norm(candidate.title)===norm(record.title));
       if(!item)return;
-      openItem(item,false,false);
+      await openItem(item,false,false);
       play(record.url,record.title,null,-1,null,{...movieProgressContext(item,record.url)});
       return;
     }
     const item=(state.seriesIndex||[]).find(candidate=>norm(candidate.title)===record.seriesKey);
     if(!item)return;
-    openItem(item,true,false);
+    await openItem(item,true,false);
     const eps=item.episodes||[];
     if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
     const index=eps.findIndex(ep=>ep.season===record.season&&ep.number===record.episode);
