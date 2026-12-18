@@ -547,7 +547,14 @@
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#year-filter").onchange=e=>{state.year=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#search").oninput=e=>{const value=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.query=value;state.page=1;state.categoryView="";render(true);},220);};
-  $("#search-toggle").onclick=()=>{$(".searchbox").style.display="flex";$("#search").focus();};
+  const closeSearch=()=>{$(".topbar").classList.remove("search-open");$("#search-toggle").setAttribute("aria-expanded","false");};
+  $("#search-toggle").setAttribute("aria-expanded","false");
+  $("#search-toggle").onclick=()=>{
+    const opening=!$(".topbar").classList.contains("search-open");
+    $(".topbar").classList.toggle("search-open",opening);
+    $("#search-toggle").setAttribute("aria-expanded",String(opening));
+    if(opening)requestAnimationFrame(()=>$("#search").focus());
+  };
   $("#continue-shortcut").onclick=()=>{alert("O histórico de reprodução será adicionado em uma próxima etapa.");};
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
   $("#series-detail-back").onclick=()=>{
@@ -560,7 +567,7 @@
   $("#episode-next").onclick=()=>moveEpisode(1);
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePlayer();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSearch();closePlayer();$("#close-detail").click();if(!$("#series-detail-view").hidden)$("#series-detail-back").click();}});
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
