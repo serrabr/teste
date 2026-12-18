@@ -19,7 +19,10 @@
     return a.localeCompare(b,"pt-BR");
   };
   const isSeriesNovel = item => isNovelCategory(item);
-  const visibleSeriesItems = items => state.view==="novelas" ? items.filter(isNovelCategory) : items;
+  const isTurkishCategory = item => norm(cleanCategory(item.group,true)).includes("turc");
+  const visibleSeriesItems = items => state.view==="novelas"
+    ? items.filter(item=>isNovelCategory(item)&&!isTurkishCategory(item))
+    : items.filter(item=>!isTurkishCategory(item));
   const attr = (s,k) => {const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";};
   const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function extractM3UYear(value){
@@ -312,7 +315,7 @@
   }
   function populateFilters(items,isSeries){
     if(state.view==="live"||state.view==="novelas"){state.category="";state.year="";return;}
-    const categoryItems=state.view==="series"?items.filter(x=>!isSeriesNovel(x)):items;
+    const categoryItems=state.view==="series"?items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x)):items.filter(x=>!isTurkishCategory(x));
     const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>{
       if(isSeries&&state.view==="series"){
         const ra=seriesCategoryRank.get(norm(a)),rb=seriesCategoryRank.get(norm(b));
@@ -464,8 +467,8 @@
     const isSeries=isSeriesView();
     if(state.view==="live"){renderLive();$("#section-title").textContent="Ao Vivo";$("#section-kicker").textContent="CANAIS DISPONÍVEIS";$("#result-count").textContent=state.live.length+" canais";$("#load-status").textContent="";return;}
     let items=sortedItems(allItems(),isSeries);
-    if(state.view==="novelas")items=items.filter(isNovelCategory);
-    else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
+    if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
+    else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
     if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm(metadata(x,isSeries).synopsis||"").includes(q));}
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
