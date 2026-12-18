@@ -430,6 +430,7 @@
   }
   const DBONLINE_PLAYER_PROXY="https://dbonline-player.serrabrkalli.workers.dev";
   const ENCONTREAQUIX_PLAYER_PROXY="https://encontreaquix-player.serrabrkalli.workers.dev";
+  const ZNEWLIVE_PLAYER_PROXY="https://znewlive-player.serrabrkalli.workers.dev";
   function proxiedMediaUrl(original){
     try{
       const source=new URL(original);
@@ -441,6 +442,9 @@
         const isVod=/^\/(?:movie|series)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv)$/i.test(source.pathname);
         const isChannel=/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[0-9]+\.ts$/i.test(source.pathname);
         if(isVod||isChannel)return ENCONTREAQUIX_PLAYER_PROXY+source.pathname+source.search;
+      }
+      if(source.hostname==="z.newlive.cfd"&&/^\/movie\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv|avi)$/i.test(source.pathname)){
+        return ZNEWLIVE_PLAYER_PROXY+source.pathname+source.search;
       }
     }catch{}
     return original;
