@@ -553,8 +553,6 @@
   }
   function clearResumeHistory(){
     if(!readResumeProgress().length)return;
-    const confirmed=window.confirm("Tem certeza de que deseja limpar todo o histórico de reprodução? Esta ação não poderá ser desfeita.");
-    if(!confirmed)return;
     writeResumeProgress([]);
     suppressResumeProgress=!!activeProgress;
     renderContinueWatching();
