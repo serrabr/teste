@@ -437,3 +437,12 @@
 .continue-remove:hover{background:#9c3030}
 @media(max-width:900px){.continue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.continue-section{margin:18px 0 24px;padding:14px 12px}.continue-heading h2{font-size:18px}.continue-grid{grid-template-columns:1fr;gap:9px}.continue-card{padding:8px 34px 8px 8px}.continue-card img{width:43px;height:58px;flex-basis:43px}.continue-info strong{font-size:11px}.continue-info small{font-size:9px}}
+
+
+/* Seletor mais discreto para fontes alternativas de episódios */
+.source-switcher.episode-sources{max-width:430px;margin:10px auto 4px;padding:8px 10px}
+.episode-sources .source-status{min-height:14px;margin-bottom:5px;font-size:10px}
+.episode-sources .source-navigation{gap:7px}
+.episode-sources .source-navigation .episode-nav{min-height:32px;padding:6px 9px;font-size:10px}
+.episode-sources .source-navigation strong{font-size:10px}
+@media(max-width:600px){.source-switcher.episode-sources{max-width:100%;margin:9px 12px 4px;padding:7px 8px}.episode-sources .source-navigation .episode-nav{min-height:34px;padding:6px 7px;font-size:9px}}
