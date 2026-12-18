@@ -466,3 +466,24 @@
 .continue-clear:hover{border-color:rgba(233,184,75,.55);background:rgba(233,184,75,.12);color:#f5d993}
 .continue-clear:focus-visible,.brand:focus-visible{outline:2px solid #e9b84b;outline-offset:3px}
 @media(max-width:600px){.continue-heading{align-items:center;gap:10px}.continue-heading h2{font-size:19px}.continue-clear{padding:8px 10px;font-size:10px;white-space:nowrap}}
+
+/* Acesso PIX para apoio voluntário ao projeto público */
+.pix-trigger{width:48px;min-width:48px;height:34px;padding:0 8px;border:1px solid rgba(233,184,75,.55);border-radius:18px;background:rgba(233,184,75,.16);color:#f3d58e;font:800 10px 'DM Sans',sans-serif;letter-spacing:.45px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.pix-trigger:hover{background:rgba(233,184,75,.28);border-color:#e9b84b;transform:translateY(-1px)}
+.pix-trigger:focus-visible,.pix-close:focus-visible,#pix-copy:focus-visible{outline:2px solid #e9b84b;outline-offset:3px}
+.pix-backdrop{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(12,9,9,.78);backdrop-filter:blur(7px)}
+.pix-backdrop.open{display:flex}
+.pix-dialog{position:relative;width:min(430px,100%);padding:28px 26px 23px;border:1px solid rgba(233,184,75,.28);border-radius:16px;background:linear-gradient(145deg,#302827,#211d1d);box-shadow:0 24px 75px rgba(0,0,0,.48);color:#f5eeea}
+.pix-close{position:absolute;top:12px;right:13px;width:30px;height:30px;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.06);color:#e8ded8;font-size:21px;line-height:1;cursor:pointer}
+.pix-kicker{display:block;margin:0 0 9px;color:#e9b84b;font-size:9px;font-weight:800;letter-spacing:2px}
+.pix-dialog h2{max-width:330px;margin:0 0 11px;font:800 22px/1.2 Manrope,sans-serif;color:#fff}
+.pix-dialog p{margin:0 0 20px;color:#cfc3bf;font-size:12px;line-height:1.65}
+.pix-key-label{display:block;margin:0 0 7px;color:#e9b84b;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.pix-key-row{display:flex;gap:8px;align-items:stretch}
+.pix-key-row input{min-width:0;flex:1;padding:11px 10px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(0,0,0,.22);color:#fff;font:500 10px 'DM Sans',sans-serif;outline:none}
+.pix-key-row input:focus{border-color:rgba(233,184,75,.6)}
+#pix-copy{flex:none;padding:0 13px;border:0;border-radius:8px;background:#e9b84b;color:#28211d;font:800 10px 'DM Sans',sans-serif;cursor:pointer;transition:background .2s}
+#pix-copy:hover{background:#f5ca6a}
+.pix-copy-status{min-height:17px;margin:8px 0 2px!important;color:#e9cb83!important;font-size:10px!important}
+.pix-thanks{display:block;margin-top:10px;padding-top:13px;border-top:1px solid rgba(255,255,255,.09);color:#a99d98;font-size:10px;text-align:center}
+@media(max-width:600px){.pix-trigger{width:44px;min-width:44px;height:32px;font-size:9px}.pix-backdrop{padding:16px}.pix-dialog{padding:25px 19px 20px;border-radius:14px}.pix-dialog h2{font-size:20px}.pix-key-row{gap:6px}.pix-key-row input{font-size:9px;padding:10px 8px}#pix-copy{padding:0 10px;font-size:9px}}
