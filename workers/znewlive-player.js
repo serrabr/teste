@@ -1,4 +1,5 @@
 const UPSTREAM_HOST = "z.newlive.cfd";
+const AUTH_HOST = "141-38-111-172.clients.gthost.com";
 const ALLOWED_ORIGIN = "https://serrabr.github.io";
 const MAX_REDIRECTS = 5;
 
