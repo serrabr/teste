@@ -418,7 +418,7 @@
     $("#detail-play").onclick=()=>play(item.url,item.title,null,-1,findMovieAlternatives(item));
     $("#detail-modal").classList.add("open");
     $("#detail-modal").setAttribute("aria-hidden","false");
-    if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title);}
+    if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title,null,-1,findMovieAlternatives(item));}
   }
   let episodeQueue=null,episodeIndex=-1;
   function updateEpisodeControls(){
@@ -452,10 +452,10 @@
   let hlsInstance=null,sourceAlternatives=[],sourceIndex=-1,sourceAttempted=new Set(),sourceTimer=null,sourceToken=0;
   function movieMatchKey(title){
     return norm(String(title||"")
-      .replace(/\\.(mp4|mkv|avi|mov)$/i,"")
-      .replace(/\\b(19|20)\\d{2}\\b/g," ")
-      .replace(/\\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\\b/gi," ")
-      .replace(/\\b(dublado|legendado|dual.?audio|nacional|completo)\\b/gi," "));
+      .replace(/\.(mp4|mkv|avi|mov)$/i,"")
+      .replace(/\b(19|20)\d{2}\b/g," ")
+      .replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\b/gi," ")
+      .replace(/\b(dublado|legendado|dual.?audio|nacional|completo)\b/gi," "));
   }
   function similarMovieTitle(a,b){
     const x=movieMatchKey(a),y=movieMatchKey(b);
