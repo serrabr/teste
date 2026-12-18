@@ -407,11 +407,11 @@
 .source-status{min-height:18px;margin-bottom:9px;color:#e9c36e;font:600 11px 'DM Sans',sans-serif;text-align:center}
 .source-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .source-navigation strong{color:#f3e8d7;font:700 11px 'DM Sans',sans-serif;white-space:nowrap}
-.source-navigation .episode-nav{min-height:38px;padding:8px 12px}
+.source-navigation .episode-nav{min-height:32px;padding:6px 9px;font-size:10px}
 @media(max-width:600px){
  .source-switcher{padding:11px 9px}
  .source-navigation{gap:6px}
- .source-navigation .episode-nav{min-height:42px;padding:8px 9px;font-size:9px}
+ .source-navigation .episode-nav{min-height:34px;padding:6px 7px;font-size:9px}
  .source-navigation strong{font-size:10px}
  .source-status{font-size:10px;line-height:1.45}
 }
