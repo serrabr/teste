@@ -7,7 +7,7 @@
   <meta name="description" content="Filmes, séries, novelas e TV ao vivo em uma experiência moderna e elegante.">
   <title>FILMY — Filmes, Séries, Novelas e TV ao Vivo</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="styles.css?v=20261218-aviso-popups1">
+  <link rel="stylesheet" href="styles.css?v=20261218-player-externo-bloco2">
 </head>
 <body>
   <main class="stage">
@@ -106,10 +106,10 @@
       <div class="player-head"><span id="player-title">Reproduzindo</span><div class="player-actions"><button class="episode-nav" id="episode-previous" type="button" hidden disabled>‹ Anterior</button><button class="episode-nav" id="episode-next" type="button" hidden disabled>Próximo ›</button><button class="close-button" id="close-player" aria-label="Fechar">×</button></div></div>
       <video id="video-player" controls playsinline crossorigin="anonymous" preload="metadata"></video>
       <div class="source-switcher" id="source-switcher" hidden><div class="source-status" id="source-status" aria-live="polite"></div><div class="source-navigation"><button class="episode-nav" id="source-previous" type="button" disabled>‹ Link anterior</button><strong id="source-position">Link 1 de 1</strong><button class="episode-nav" id="source-next" type="button" disabled>Próximo link ›</button></div></div>
-      <div class="external-play-wrap"><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button><p class="player-note" id="external-play-note" hidden>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</p></div>
+      <div class="external-play-wrap" id="external-play-wrap" hidden><div class="external-play-info" id="external-play-note" hidden><span class="external-play-title">O player não conseguiu reproduzir este episódio internamente.</span><strong>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</strong></div><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button></div>
     </section>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js" defer></script>
-  <script src="app.js?v=20261218-player-externo-serie-fonte-unica" defer></script>
+  <script src="app.js?v=20261218-player-externo-bloco2" defer></script>
 </body>
 </html>
