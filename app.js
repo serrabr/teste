@@ -563,9 +563,11 @@
       state.seriesById=new Map(state.seriesIndex.map(item=>[item.id,item]));
       state.seriesIndexLoaded=true;
       state.sortedCache.series=null;
-      populateFilters(visibleSeriesItems(state.seriesIndex),true);
-      render();
-      if(state.seriesIndex.length)refreshHeroCarousel(true);
+      if(isSeriesView()){
+        populateFilters(visibleSeriesItems(state.seriesIndex),true);
+        render();
+        if(state.seriesIndex.length)refreshHeroCarousel(true);
+      }
       seriesMetaIndexPromise=loadMeta("metadata/series/index.txt",state.seriesMeta).then(()=>{
         state.seriesMetaLoaded=true;
         if(isSeriesView()){
@@ -1324,8 +1326,10 @@
         }
         if(!state.seriesIndexLoaded){
           loadSeriesCatalog(token).catch(error=>{
-            $("#load-status").textContent="Falha ao carregar o índice de séries. Tente novamente.";
-            console.error(error);
+            if(isSeriesView()){
+              $("#load-status").textContent="Falha ao carregar o índice de séries. Tente novamente.";
+              console.error(error);
+            }
           });
         }
         return;
