@@ -487,3 +487,24 @@
 .pix-copy-status{min-height:17px;margin:8px 0 2px!important;color:#e9cb83!important;font-size:10px!important}
 .pix-thanks{display:block;margin-top:10px;padding-top:13px;border-top:1px solid rgba(255,255,255,.09);color:#a99d98;font-size:10px;text-align:center}
 @media(max-width:600px){.pix-trigger{width:44px;min-width:44px;height:32px;font-size:9px}.pix-backdrop{padding:16px}.pix-dialog{padding:25px 19px 20px;border-radius:14px}.pix-dialog h2{font-size:20px}.pix-key-row{gap:6px}.pix-key-row input{font-size:9px;padding:10px 8px}#pix-copy{padding:0 10px;font-size:9px}}
+
+/* Convite de apoio PIX integrado ao destaque */
+.hero{height:390px}
+.hero-support{display:flex;align-items:center;gap:11px;width:min(100%,470px);margin-top:15px;padding:10px 12px;border:1px solid rgba(233,184,75,.4);border-radius:11px;background:linear-gradient(105deg,rgba(233,184,75,.16),rgba(255,255,255,.045));color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.15);transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.hero-support:hover{border-color:rgba(233,184,75,.8);background:linear-gradient(105deg,rgba(233,184,75,.24),rgba(255,255,255,.07));transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.hero-support:focus-visible{outline:2px solid #e9b84b;outline-offset:3px}
+.hero-support-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(233,184,75,.3);border-radius:10px;background:rgba(233,184,75,.14);color:#f0c66e;font-size:25px;line-height:1}
+.hero-support-copy{display:grid;gap:4px;min-width:0;flex:1}
+.hero-support-copy strong{color:#f4d995;font-size:10px;font-weight:800;letter-spacing:.55px;line-height:1.35}
+.hero-support-copy small{color:#d4c9c4;font-size:10px;font-weight:500;line-height:1.4}
+.hero-support-cta{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:58px;padding:8px 11px;border-radius:7px;background:#e9b84b;color:#28211d;font-size:10px;font-weight:800;letter-spacing:.3px;white-space:nowrap;transition:background .2s}
+.hero-support:hover .hero-support-cta{background:#f5ca6a}
+@media(max-width:900px){.hero{height:385px}}
+@media(max-width:600px){
+  .hero{height:390px}
+  .hero-support{gap:8px;width:100%;margin-top:12px;padding:9px;border-radius:9px}
+  .hero-support-icon{flex-basis:33px;width:33px;height:33px;font-size:22px}
+  .hero-support-copy strong{font-size:9px;letter-spacing:.3px}
+  .hero-support-copy small{font-size:9px;line-height:1.35}
+  .hero-support-cta{min-width:49px;padding:8px 9px;font-size:9px}
+}
