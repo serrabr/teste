@@ -103,11 +103,12 @@
     const key = cacheVersion + "|" + path;
     if (!options.fresh && db) {
       try {
-        const tx = db.transaction(CACHE_STORE, "readwrite");
+        const tx = db.transaction(CACHE_STORE, "readonly");
         const record = await requestResult(tx.objectStore(CACHE_STORE).get(key));
         if (record && record.version === cacheVersion) {
+          const touch = db.transaction(CACHE_STORE, "readwrite");
           record.usedAt = Date.now();
-          tx.objectStore(CACHE_STORE).put(record);
+          touch.objectStore(CACHE_STORE).put(record);
           return record.text;
         }
       } catch (error) {
