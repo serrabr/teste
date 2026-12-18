@@ -594,6 +594,21 @@
     $("#hero-meta").innerHTML=[y,r?'<span class="rating">★ '+esc(r)+'</span>':""].filter(Boolean).join("<span>•</span>");
     $("#hero-description").textContent=meta.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";
     ensureSynopsis(item,isSeries).then(updated=>{if(heroItems[heroIndex]?.key===item.key)$("#hero-description").textContent=updated.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";}).catch(()=>{});
+    const heroPlay=$("#hero-play");
+    heroPlay.hidden=false;
+    heroPlay.removeAttribute("hidden");
+    heroPlay.disabled=false;
+    heroPlay.style.setProperty("display","inline-flex","important");
+    heroPlay.style.setProperty("visibility","visible","important");
+    heroPlay.style.setProperty("opacity","1","important");
+    heroPlay.style.setProperty("background-color","#e9b84b","important");
+    heroPlay.style.setProperty("color","#211d1d","important");
+    heroPlay.style.setProperty("-webkit-text-fill-color","#211d1d","important");
+    heroPlay.style.setProperty("border","1px solid #f6d47a","important");
+    heroPlay.style.setProperty("box-shadow","0 4px 16px rgba(0,0,0,.32)","important");
+    heroPlay.style.setProperty("filter","none","important");
+    heroPlay.style.setProperty("pointer-events","auto","important");
+    $("#hero-info").style.setProperty("display","inline-flex","important");
     $("#hero-play").onclick=()=>openItem(item,isSeries,!isSeries);$("#hero-info").onclick=()=>openItem(item,isSeries,false);
   }
   function heroItemsForView(){
