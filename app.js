@@ -621,6 +621,7 @@
     clearTimeout(sourceTimer);sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;sourceToken++;
     if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
     else{episodeQueue=null;episodeIndex=-1;}
+    $("#source-switcher").classList.toggle("episode-sources",Array.isArray(queue)&&index>=0);
     activeProgress=progressContext?{...progressContext,url}:Array.isArray(queue)&&index>=0?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
