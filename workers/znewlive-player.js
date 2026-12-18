@@ -69,7 +69,7 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
 
     // O Z.NEWLive devolve um IP direto em /vauth. Usamos o nome reverso
     // publicado pela rede GTHost para alcançar o mesmo servidor por hostname.
-    if (/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(nextUrl.hostname)) {
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nextUrl.hostname)) {
       nextUrl.hostname = AUTH_HOST;
       nextUrl.port = "";
     }
