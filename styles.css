@@ -458,3 +458,11 @@
 #external-play{flex:none;min-height:42px;padding:10px 16px;border:1px solid rgba(233,184,75,.9);border-radius:8px;background:#e9b84b;color:#28211d;font-size:11px;font-weight:800;letter-spacing:.1px;box-shadow:0 3px 10px rgba(233,184,75,.18);transition:background .2s,transform .2s,box-shadow .2s}
 #external-play:hover{background:#f5ca6a;transform:translateY(-1px);box-shadow:0 5px 14px rgba(233,184,75,.25)}
 @media(max-width:600px){.external-play-wrap{flex-direction:column;align-items:stretch;gap:11px;margin:10px 1px 3px;padding:12px;border-radius:9px}#external-play-note{padding-left:31px;font-size:10px;line-height:1.5}#external-play-note:before{top:1px;width:18px;height:18px;font-size:12px}#external-play-note .external-play-title{font-size:11px}#external-play-note strong{font-size:10px;line-height:1.5}#external-play{width:100%;min-height:42px}}
+
+/* Ações do histórico de reprodução */
+.continue-heading{gap:16px}
+.continue-clear{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;padding:9px 13px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.055);color:#d8cfca;font:600 10px 'DM Sans',sans-serif;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.continue-clear span{font-size:14px;line-height:1}
+.continue-clear:hover{border-color:rgba(233,184,75,.55);background:rgba(233,184,75,.12);color:#f5d993}
+.continue-clear:focus-visible,.brand:focus-visible{outline:2px solid #e9b84b;outline-offset:3px}
+@media(max-width:600px){.continue-heading{align-items:center;gap:10px}.continue-heading h2{font-size:19px}.continue-clear{padding:8px 10px;font-size:10px;white-space:nowrap}}
