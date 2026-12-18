@@ -879,3 +879,16 @@
     opacity:.68;
   }
 }
+
+
+/* Carrossel do destaque — controles desktop; mobile será ajustado após validação. */
+@media (min-width:601px){
+  .hero-carousel-controls{position:absolute;z-index:4;right:34px;bottom:25px;display:flex;align-items:center;gap:12px;padding:8px 11px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(20,17,16,.62);backdrop-filter:blur(10px)}
+  .hero-carousel-controls[hidden]{display:none!important}
+  .hero-carousel-arrow{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(233,184,75,.42);border-radius:50%;background:rgba(255,255,255,.07);color:#f4d995;font:400 24px/1 Arial,sans-serif;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+  .hero-carousel-arrow:hover{background:#e9b84b;color:#28211d;transform:scale(1.06)}
+  .hero-carousel-dots{display:flex;align-items:center;gap:7px}
+  .hero-carousel-dot{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.42);cursor:pointer;transition:width .2s,background .2s}
+  .hero-carousel-dot.active{width:20px;border-radius:8px;background:#e9b84b}
+  .hero-carousel-arrow:focus-visible,.hero-carousel-dot:focus-visible{outline:2px solid #fff;outline-offset:3px}
+}
