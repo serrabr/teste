@@ -1354,7 +1354,7 @@
   document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"sidebar")));
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
   $("#year-filter").onchange=e=>{state.year=e.target.value;state.categoryView="";state.page=1;render(true);};
-  $("#search").oninput=e=>{const value=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.query=value;state.page=1;state.categoryView="";render(true);},220);};
+  $("#search").oninput=e=>{const value=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.query=value;state.page=1;state.categoryView="";render(true);if(value)ensureSearchMetadata().catch(error=>console.warn("Busca por sinopses indisponível.",error));},220);};
   const closeSearch=()=>{$(".topbar").classList.remove("search-open");$("#search-toggle").setAttribute("aria-expanded","false");};
   $("#search-toggle").setAttribute("aria-expanded","false");
   $("#search-toggle").onclick=()=>{
@@ -1422,24 +1422,27 @@
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
     bindHeroCarousel();
-    const [,,movies]=await Promise.all([
-      loadMeta("detalhes.txt",state.movieMeta),
-      loadMovieEvaluation(),
-      loadAllFiles(movieFiles,3)
-    ]);
-    state.movies=deduplicateMovies(movies);
-    state.sortedCache.movies=null;
-    populateFilters(state.movies,false);
-    render();
-    refreshHeroCarousel(true);
-    $("#load-status").textContent="";
-    loadMovieLaunches().then(()=>{
+    await initCatalogCache();
+    movieMetaIndexPromise=loadMeta("metadata/movies/index.txt",state.movieMeta);
+    const evaluationPromise=loadMovieEvaluation();
+    const launchPromise=loadMovieLaunches().then(()=>{
       try{
         applyMovieLaunches(state.movies);
         populateFilters(state.movies,false);
-        render();
+        if(state.view==="movies"){render();refreshHeroCarousel(true);}
       }catch(error){console.error("Não foi possível aplicar Lançamentos 2026; catálogo original preservado.",error);}
     });
+    await loadMoviesCatalog();
+    populateFilters(state.movies,false);
+    render();refreshHeroCarousel(true);
+    $("#load-status").textContent="";
+    Promise.all([movieMetaIndexPromise,evaluationPromise,launchPromise]).then(()=>{
+      if(state.view==="movies"){
+        state.sortedCache.movies=null;
+        populateFilters(state.movies,false);
+        render();refreshHeroCarousel(true);
+      }
+    }).catch(error=>console.warn("Alguns dados auxiliares não foram carregados.",error));
   }
   init().catch(e=>{console.error("Falha ao carregar catálogo:",e);$("#load-status").textContent="Não foi possível iniciar o catálogo.";});
 })();
