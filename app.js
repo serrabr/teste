@@ -113,24 +113,17 @@
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
   let seriesLoadPromise=null;
-  function episodeTitleKey(title){
-    return norm(String(title||"").replace(/\.(mp4|mkv|avi|mov)$/i,"").replace(/\bS\d{1,2}E\d{1,3}\b/gi," ").replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv|dublado|legendado|dual.?audio)\b/gi," "));
-  }
-  function similarEpisodeTitle(a,b){
-    const x=episodeTitleKey(a),y=episodeTitleKey(b);
-    if(!x||!y)return false;
-    if(x===y)return true;
-    const A=new Set(x.split(" ").filter(Boolean)),B=new Set(y.split(" ").filter(Boolean));
-    const overlap=[...A].filter(word=>B.has(word)).length/Math.max(A.size,B.size);
-    return Math.min(x.length,y.length)>=12&&overlap>=.94;
-  }
   function mergeSeriesEpisodes(target,incoming){
     for(const candidate of incoming){
-      const match=target.find(existing=>existing.season===candidate.season&&(existing.number===candidate.number||similarEpisodeTitle(existing.title,candidate.title)));
+      // Só agrupa quando temporada E número do episódio são iguais.
+      // Nunca usa semelhança textual: o nome da série pode ser igual em todos os episódios.
+      const match=target.find(existing=>existing.season===candidate.season&&existing.number===candidate.number);
       if(!match){target.push({...candidate,alternatives:[]});continue;}
       if(candidate.url===match.url)continue;
       if(!match.alternatives)match.alternatives=[];
-      if(!match.alternatives.some(source=>source.url===candidate.url))match.alternatives.push({title:candidate.title,url:candidate.url});
+      if(!match.alternatives.some(source=>source.url===candidate.url)){
+        match.alternatives.push({title:candidate.title,url:candidate.url});
+      }
       if(match.alternatives.length>19)match.alternatives.length=19;
     }
   }
