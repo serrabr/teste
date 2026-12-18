@@ -24,8 +24,9 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Preparar arquivos do site
         run: |
-          mkdir public
-          cp index.html styles.css app.js public/
+          mkdir -p public
+          cp index.html styles.css app.js catalog-worker.js public/
+          node scripts/build-catalog.mjs
       - name: Montar artefato do site
         uses: actions/upload-pages-artifact@v3
         with:
