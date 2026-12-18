@@ -83,7 +83,7 @@ async function fetchFollowingSafeRedirects(startUrl, request) {
 
     // O Z.NEWLive devolve um IP direto em /vauth. Testamos o hostname reverso
     // associado ao IP sem expor o caminho ou o token nos cabeçalhos de diagnóstico.
-    if (/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(nextUrl.hostname)) {
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nextUrl.hostname)) {
       nextUrl.hostname = AUTH_HOST;
       nextUrl.port = "";
       rewroteIpRedirect = true;
