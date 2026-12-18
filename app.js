@@ -901,6 +901,7 @@
     $("#pix-modal").classList.remove("open");
     $("#pix-modal").setAttribute("aria-hidden","true");
     $("#pix-open").setAttribute("aria-expanded","false");
+    $("#hero-pix-open").setAttribute("aria-expanded","false");
   }
   async function copyPixKey(){
     const status=$("#pix-copy-status"),button=$("#pix-copy");
@@ -920,14 +921,17 @@
       button.textContent="Tentar copiar novamente";
     }
   }
-  $("#pix-open").onclick=()=>{
+  function openPixModal(trigger=$("#pix-open")){
     $("#pix-modal").classList.add("open");
     $("#pix-modal").setAttribute("aria-hidden","false");
     $("#pix-open").setAttribute("aria-expanded","true");
+    $("#hero-pix-open").setAttribute("aria-expanded","true");
     $("#pix-copy-status").textContent="";
     $("#pix-copy").textContent="Copiar chave";
     requestAnimationFrame(()=>$("#pix-copy").focus());
-  };
+  }
+  $("#pix-open").onclick=()=>openPixModal();
+  $("#hero-pix-open").onclick=()=>openPixModal($("#hero-pix-open"));
   $("#pix-close").onclick=closePixModal;
   $("#pix-modal").onclick=event=>{if(event.target.id==="pix-modal")closePixModal();};
   $("#pix-copy").onclick=copyPixKey;
