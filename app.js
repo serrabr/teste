@@ -764,6 +764,19 @@
     }
     appendBatch();
   }
+  async function loadMoviesCatalog(){
+    if(movieCatalogPromise)return movieCatalogPromise;
+    movieCatalogPromise=(async()=>{
+      const text=await fetchCatalogText("movies/index.txt");
+      state.movies=parseCatalogIndex(text,false);
+      state.movieById=new Map(state.movies.map(item=>[item.id,item]));
+      state.sortedCache.movies=null;
+      return state.movies;
+    })();
+    try{return await movieCatalogPromise;}
+    finally{movieCatalogPromise=null;}
+  }
+
   let liveHls=null,liveCheckTimer=null,liveAttempted=new Set(),liveQueue=[],liveIndex=-1,livePlaybackToken=0;
   function stopLiveSource(){
     clearTimeout(liveCheckTimer);liveCheckTimer=null;
@@ -843,7 +856,7 @@
     let items=sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
-    if(state.query){const q=norm(state.query);items=items.filter(x=>norm(x.title).includes(q)||norm(metadata(x,isSeries).synopsis||"").includes(q));}
+    if(state.query){const q=norm(state.query);items=items.filter(x=>{const signature=x.title+" "+(metadata(x,isSeries).synopsis||"");if(x._searchSignature!==signature){x._searchSignature=signature;x._searchText=norm(signature);}return x._searchText.includes(q);});}
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
     if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
