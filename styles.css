@@ -646,8 +646,8 @@
     left:50%!important;
     bottom:calc(10px + env(safe-area-inset-bottom))!important;
     transform:translateX(-50%)!important;
-    width:calc(100% - 20px);
-    max-width:440px;
+    width:calc(90% - 18px);
+    max-width:396px;
     min-height:66px;
     flex-direction:row!important;
     align-items:center;
