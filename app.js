@@ -530,7 +530,7 @@
     if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title,null,-1,findMovieAlternatives(item),movieProgressContext(item,item.url));}
   }
   const RESUME_PROGRESS_KEY="filmy.continue-watching.v1";
-  let activeProgress=null,resumeProgressItems=[];
+  let activeProgress=null,resumeProgressItems=[],suppressResumeProgress=false;
   function readResumeProgress(){try{const value=JSON.parse(localStorage.getItem(RESUME_PROGRESS_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
   function writeResumeProgress(items){try{localStorage.setItem(RESUME_PROGRESS_KEY,JSON.stringify(items.slice(0,40)));}catch(error){console.warn("Não foi possível salvar o progresso:",error);}}
   function movieProgressContext(item,url){return {kind:"movies",title:item.title,url,logo:poster(item),year:yearOf(item,false),seriesKey:"",season:0,episode:0};}
@@ -538,7 +538,7 @@
   function progressIdentity(item){return item.kind==="movies"?"movies|"+item.url:item.kind+"|"+item.seriesKey+"|"+item.season+"|"+item.episode;}
   function saveResumeProgress(force=false){
     const video=$("#video-player"),active=activeProgress;
-    if(!active||!Number.isFinite(video.currentTime)||video.currentTime<3)return;
+    if(!active||suppressResumeProgress||!Number.isFinite(video.currentTime)||video.currentTime<3)return;
     const now=Date.now();if(!force&&now-(active.lastSaved||0)<6000)return;active.lastSaved=now;
     const identity=progressIdentity(active),items=readResumeProgress().filter(item=>progressIdentity(item)!==identity);
     if(Number.isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration-20)writeResumeProgress(items);
@@ -549,6 +549,14 @@
     if(!active)return;
     const identity=progressIdentity(active);
     writeResumeProgress(readResumeProgress().filter(item=>progressIdentity(item)!==identity));
+    renderContinueWatching();
+  }
+  function clearResumeHistory(){
+    if(!readResumeProgress().length)return;
+    const confirmed=window.confirm("Tem certeza de que deseja limpar todo o histórico de reprodução? Esta ação não poderá ser desfeita.");
+    if(!confirmed)return;
+    writeResumeProgress([]);
+    suppressResumeProgress=!!activeProgress;
     renderContinueWatching();
   }
   function renderContinueWatching(){
@@ -760,6 +768,7 @@
     }else{v.src=proxiedMediaUrl(url);v.load();v.play().catch(()=>{});}
   }
   function play(url,title,queue=null,index=-1,alternatives=null,progressContext=null){
+    suppressResumeProgress=false;
     clearTimeout(sourceTimer);sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;sourceToken++;
     if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
     else{episodeQueue=null;episodeIndex=-1;}
@@ -793,6 +802,7 @@
     if(!episodeQueue)return;
     const nextIndex=episodeIndex+step;
     if(nextIndex<0||nextIndex>=episodeQueue.length)return;
+    suppressResumeProgress=false;
     const episode=episodeQueue[nextIndex];
     episodeIndex=nextIndex;
     if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey};}
@@ -872,6 +882,7 @@
       }
     }
   }
+  $(".brand").addEventListener("click",event=>{event.preventDefault();changeView("movies","top");});
   document.querySelectorAll(".topnav [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"top")));
   document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.addEventListener("click",()=>changeView(b.dataset.view,"sidebar")));
   $("#category-filter").onchange=e=>{state.category=e.target.value;state.categoryView="";state.page=1;render(true);};
@@ -886,6 +897,7 @@
     if(opening)requestAnimationFrame(()=>$("#search").focus());
   };
   $("#continue-shortcut").onclick=()=>{$("#continue-section").scrollIntoView({behavior:"smooth",block:"start"});};
+  $("#clear-resume-history").onclick=clearResumeHistory;
   $("#close-detail").onclick=()=>{$("#detail-modal").classList.remove("open");$("#detail-modal").setAttribute("aria-hidden","true");};
   $("#series-detail-back").onclick=()=>{
     $("#series-detail-view").hidden=true;
