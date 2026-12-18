@@ -1,10 +1,217 @@
 (() => {
-  const ROOT = "https://raw.githubusercontent.com/serrabr/teste/main/";
-  const movieFiles = ["FILMES/filmes_part01.m3u","FILMES/filmes_part02.m3u","FILMES/filmes_part03.m3u"];
-  const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
+  const ROOT = new URL("./catalog/", document.baseURI).href;
+  const liveFile = "CanaisOn.m3u";
+  let movieCatalogPromise = null;
+  let seriesCatalogPromise = null;
+  let movieMetaIndexPromise = null;
+  let seriesMetaIndexPromise = null;
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+
+  const CACHE_DB_NAME = "filmy-catalog-cache";
+  const CACHE_STORE = "assets";
+  const CACHE_MAX_BYTES = 32 * 1024 * 1024;
+  let cacheVersion = "development";
+  let cacheInitPromise = null;
+  let cacheDbPromise = null;
+  let catalogWorker = null;
+  let workerSequence = 0;
+  const workerRequests = new Map();
+
+  function openCatalogDB() {
+    if (cacheDbPromise) return cacheDbPromise;
+    cacheDbPromise = new Promise(resolve => {
+      if (!("indexedDB" in window)) return resolve(null);
+      const request = indexedDB.open(CACHE_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(CACHE_STORE)) db.createObjectStore(CACHE_STORE, { keyPath: "key" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    });
+    return cacheDbPromise;
+  }
+
+  function requestResult(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Falha no cache local."));
+    });
+  }
+
+  async function initCatalogCache() {
+    if (cacheInitPromise) return cacheInitPromise;
+    cacheInitPromise = (async () => {
+      try {
+        const response = await fetch(ROOT + "version.txt", { cache: "no-store" });
+        if (response.ok) cacheVersion = (await response.text()).trim() || "development";
+      } catch (error) {
+        console.warn("Versão do catálogo indisponível; usando cache local sem versão.", error);
+      }
+      try {
+        const db = await openCatalogDB();
+        if (!db) return;
+        const tx = db.transaction(CACHE_STORE, "readonly");
+        const all = await requestResult(tx.objectStore(CACHE_STORE).getAll());
+        const stale = all.filter(entry => entry.version !== cacheVersion);
+        if (stale.length) {
+          const cleanup = db.transaction(CACHE_STORE, "readwrite");
+          const store = cleanup.objectStore(CACHE_STORE);
+          stale.forEach(entry => store.delete(entry.key));
+        }
+      } catch (error) {
+        console.warn("Não foi possível preparar o cache local.", error);
+      }
+    })();
+    return cacheInitPromise;
+  }
+
+  async function saveCatalogCache(db, path, text) {
+    try {
+      const bytes = text.length * 2;
+      if (!db || bytes > CACHE_MAX_BYTES) return;
+      const key = cacheVersion + "|" + path;
+      const tx = db.transaction(CACHE_STORE, "readwrite");
+      tx.objectStore(CACHE_STORE).put({ key, path, version: cacheVersion, text, bytes, usedAt: Date.now() });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      const read = db.transaction(CACHE_STORE, "readonly");
+      const all = await requestResult(read.objectStore(CACHE_STORE).getAll());
+      let total = all.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
+      if (total <= CACHE_MAX_BYTES) return;
+      const old = all.filter(entry => entry.version === cacheVersion).sort((a, b) => a.usedAt - b.usedAt);
+      const cleanup = db.transaction(CACHE_STORE, "readwrite");
+      const store = cleanup.objectStore(CACHE_STORE);
+      for (const entry of old) {
+        if (total <= CACHE_MAX_BYTES) break;
+        store.delete(entry.key);
+        total -= entry.bytes || 0;
+      }
+    } catch (error) {
+      console.warn("Cache local indisponível; o catálogo continuará funcionando.", error);
+    }
+  }
+
+  async function fetchCatalogText(path, options = {}) {
+    await initCatalogCache();
+    const db = await openCatalogDB();
+    const key = cacheVersion + "|" + path;
+    if (!options.fresh && db) {
+      try {
+        const tx = db.transaction(CACHE_STORE, "readwrite");
+        const record = await requestResult(tx.objectStore(CACHE_STORE).get(key));
+        if (record && record.version === cacheVersion) {
+          record.usedAt = Date.now();
+          tx.objectStore(CACHE_STORE).put(record);
+          return record.text;
+        }
+      } catch (error) {
+        console.warn("Falha ao consultar cache; buscando o arquivo na rede.", error);
+      }
+    }
+    const response = await fetch(ROOT + path, { cache: options.fresh ? "no-store" : "force-cache" });
+    if (!response.ok) throw new Error("Falha ao carregar " + path + " (" + response.status + ")");
+    let text;
+    if (path.endsWith(".gz")) {
+      if (typeof DecompressionStream === "undefined") throw new Error("Este navegador não oferece suporte à descompressão dos dados do catálogo.");
+      text = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text();
+    } else {
+      text = await response.text();
+    }
+    if (db) void saveCatalogCache(db, path, text);
+    return text;
+  }
+
+  function getCatalogWorker() {
+    if (catalogWorker) return catalogWorker;
+    try {
+      catalogWorker = new Worker(new URL("./catalog-worker.js", document.baseURI));
+      catalogWorker.onmessage = event => {
+        const pending = workerRequests.get(event.data?.id);
+        if (!pending) return;
+        workerRequests.delete(event.data.id);
+        if (event.data.error) pending.reject(new Error(event.data.error));
+        else pending.resolve(event.data.result);
+      };
+      catalogWorker.onerror = () => {
+        for (const pending of workerRequests.values()) pending.reject(new Error("Worker de catálogo indisponível."));
+        workerRequests.clear();
+        catalogWorker = null;
+      };
+    } catch (error) {
+      console.warn("Worker indisponível; usando processamento alternativo.", error);
+      catalogWorker = null;
+    }
+    return catalogWorker;
+  }
+
+  function runCatalogWorker(task, text, fallback) {
+    const worker = getCatalogWorker();
+    if (!worker) return Promise.resolve().then(fallback);
+    const id = ++workerSequence;
+    return new Promise((resolve, reject) => {
+      workerRequests.set(id, { resolve, reject });
+      try {
+        worker.postMessage({ id, task, text });
+      } catch (error) {
+        workerRequests.delete(id);
+        Promise.resolve().then(fallback).then(resolve, reject);
+      }
+    });
+  }
+
+  function decodeCatalogField(value) {
+    try { return decodeURIComponent(value || ""); }
+    catch { return value || ""; }
+  }
+
+  function parseCatalogIndex(text, isSeries) {
+    const items = [];
+    for (const line of text.split(/\r?\n/)) {
+      if (!line || line.startsWith("#")) continue;
+      const fields = line.split("\t").map(decodeCatalogField);
+      if (isSeries) {
+        const [id, title, logo, group, year, rating, shard, episodeCount] = fields;
+        if (!id || !title) continue;
+        items.push({ id, key:id, title, logo, group, m3uYear:year || "", rating, shard,
+          episodeCount:Number(episodeCount) || 0, episodes:[], episodesLoaded:false });
+      } else {
+        const [id, title, logo, group, year, rating, genres, shard] = fields;
+        if (!id || !title) continue;
+        items.push({ id, key:id, title, logo, group, m3uYear:year || "", rating, genres,
+          shard, detailsLoaded:false, alternatives:[] });
+      }
+    }
+    return items;
+  }
+
+  function parseM3UAsync(text) {
+    return runCatalogWorker("parseM3U", text, () => parseM3U(text));
+  }
+
+  function parseMetaAsync(text) {
+    return runCatalogWorker("parseMeta", text, () => {
+      const out = [];
+      for (const line of text.split(/\r?\n/)) {
+        const title = (line.match(/Titulo:\s*(.*?)\s*\|/) || [])[1];
+        if (!title) continue;
+        out.push({ title, entry:(line.match(/Entrada:\s*(.*)$/)||[])[1]||title,
+          year:(title.match(/\((\d{4})\)/)||[])[1]||"",
+          rating:(line.match(/Nota TMDB:\s*([\d.]+)/)||[])[1]||"",
+          genres:(line.match(/Gêneros:\s*(.*?)\s*\|/)||[])[1]||"",
+          synopsis:(line.match(/Sinopse:\s*(.*?)\s*\|\s*Entrada:/)||[])[1]||"",
+          shard:(line.match(/Shard:\s*(\d+)/)||[])[1]||"" });
+      }
+      return out;
+    });
+  }
+
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -42,10 +249,10 @@
       const comma=info.lastIndexOf(","),tvgName=attr(info,"tvg-name"),group=attr(info,"group-title")||"Outros";
       const title=(comma>=0?info.slice(comma+1):tvgName).trim();
       const m3uYear=extractM3UYear(tvgName)||extractM3UYear(title)||extractM3UYear(group.split("|").pop());
-      out.push({title:title||tvgName||"Sem título",logo:attr(info,"tvg-logo"),group,id:attr(info,"tvg-id"),url,m3uYear});
+      out.push({title:title||tvgName||"Sem título",logo:attr(info,"tvg-logo"),group,id:attr(info,"tvg-id"),url,m3uYear,filmyId:attr(info,"filmy-id"),seriesKey:attr(info,"filmy-series")});
     }return out;
   }
-  async function loadFile(path,signal){const r=await fetch(ROOT+path,signal?{signal}:{});if(!r.ok)throw new Error("Falha ao carregar "+path);return parseM3U(await r.text());}
+  async function loadFile(path,signal){if(signal?.aborted)throw new DOMException("Abortado","AbortError");const text=await fetchCatalogText(path);if(signal?.aborted)throw new DOMException("Abortado","AbortError");return parseM3UAsync(text);}
   async function loadAllFiles(files,concurrency=3){
     const results=new Array(files.length);let next=0;
     async function worker(){while(true){const i=next++;if(i>=files.length)return;results[i]=await loadFile(files[i]);}}
@@ -54,18 +261,15 @@
   }
   async function loadMeta(path,map){
     try{
-      const r=await fetch(ROOT+path);if(!r.ok)return;const txt=await r.text();
-      for(const line of txt.split(/\r?\n/)){
-        const title=(line.match(/Titulo:\s*(.*?)\s*\|/)||[])[1];if(!title)continue;
-        const entry=(line.match(/Entrada:\s*(.*)$/)||[])[1]||title;
-        const year=(title.match(/\((\d{4})\)/)||[])[1]||"";
-        const rating=(line.match(/Nota TMDB:\s*([\d.]+)/)||[])[1]||"";
-        const genres=(line.match(/Gêneros:\s*(.*?)\s*\|/)||[])[1]||"";
-        const synopsis=(line.match(/Sinopse:\s*(.*?)\s*\|\s*Entrada:/)||[])[1]||"";
-        const value={year,rating,genres,synopsis,title,entry};
-        map.set(norm(entry),value);map.set(norm(title.replace(/\s*\(\d{4}\)$/,"")),value);
+      const txt=await fetchCatalogText(path);
+      const entries=await parseMetaAsync(txt);
+      for(const entry of entries){
+        const value={year:entry.year,rating:entry.rating,genres:entry.genres,synopsis:entry.synopsis,title:entry.title,entry:entry.entry,shard:entry.shard};
+        map.set(norm(entry.entry),value);
+        map.set(norm(entry.title.replace(/s*(d{4})$/,"")),value);
       }
-    }catch(e){console.warn("Metadados indisponíveis",e);}
+      return entries.length;
+    }catch(e){console.warn("Metadados indisponíveis",e);return 0;}
   }
   function metadata(item,isSeries){const map=isSeries?state.seriesMeta:state.movieMeta;return map.get(norm(item.title))||map.get(norm(item.base||""))||{};}
   function evaluationKey(title){
