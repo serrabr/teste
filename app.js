@@ -6,6 +6,11 @@
   const $ = s => document.querySelector(s);
   const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
+  let heroItems=[];
+  let heroIndex=0;
+  let heroTimer=null;
+  let heroView="";
+  let heroPaused=false;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
@@ -143,6 +148,7 @@
       if(cleanCategory(item.group,false)==="Lançamentos")item.group="Filmes | Mais Pedidos";
     }
     state.sortedCache.movies=null;
+    if(state.view==="movies")refreshHeroCarousel(true);
   }
   function movieEvaluationOf(item){
     const meta=metadata(item,false);
@@ -304,7 +310,7 @@
           render();
           if(state.seriesLoadedCount===1){
             const first=sortedItems(visibleSeriesItems(state.seriesIndex),true)[0];
-            if(first)setHero(first,true);
+            if(first)refreshHeroCarousel(true);
           }
         }
         $("#load-status").textContent="Séries carregadas: "+state.seriesLoadedCount+" de "+seriesFiles.length+" listas…";
@@ -330,12 +336,73 @@
   function setHero(item,isSeries){
     if(!item)return;const meta=metadata(item,isSeries);
     $("#hero-poster").style.backgroundImage='url("'+poster(item)+'")';
-    $("#hero-kicker").textContent=isSeries?"SÉRIE EM DESTAQUE":"FILME EM DESTAQUE";
+    $("#hero-kicker").textContent=state.view==="novelas"?"NOVELA EM DESTAQUE":isSeries?"SÉRIE EM DESTAQUE":"FILME EM DESTAQUE";
     $("#hero-title").textContent=item.title;
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries);
     $("#hero-meta").innerHTML=[y,r?'<span class="rating">★ '+esc(r)+'</span>':""].filter(Boolean).join("<span>•</span>");
     $("#hero-description").textContent=meta.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";
     $("#hero-play").onclick=()=>openItem(item,isSeries,!isSeries);$("#hero-info").onclick=()=>openItem(item,isSeries,false);
+  }
+  function heroItemsForView(){
+    if(state.view==="movies"){
+      const launches=state.movies.filter(item=>item.launch2026Date).sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
+      if(launches.length)return launches.slice(0,6);
+      return sortedItems(state.movies,false).slice(0,6);
+    }
+    if(isSeriesView()){
+      let items=visibleSeriesItems(state.seriesIndex||[]);
+      items=state.view==="novelas"?items.filter(isNovelCategory):items.filter(item=>!isSeriesNovel(item));
+      const previousSort=state.sort;
+      state.sort="rating";
+      state.sortedCache.series=null;
+      const selected=sortedItems(items,true).slice(0,6);
+      state.sort=previousSort;
+      state.sortedCache.series=null;
+      return selected;
+    }
+    return [];
+  }
+  function renderHeroControls(){
+    const root=$("#hero-carousel-controls");
+    if(!root)return;
+    if(heroItems.length<2){root.hidden=true;root.innerHTML="";return;}
+    root.hidden=false;
+    root.innerHTML='<button type="button" class="hero-carousel-arrow" data-hero-step="-1" aria-label="Destaque anterior">‹</button><div class="hero-carousel-dots" aria-label="Escolher destaque">'+heroItems.map((item,index)=>'<button type="button" class="hero-carousel-dot '+(index===heroIndex?"active":"")+'" data-hero-index="'+index+'" aria-label="Destaque '+(index+1)+'" aria-current="'+(index===heroIndex?"true":"false")+'"></button>').join("")+'</div><button type="button" class="hero-carousel-arrow" data-hero-step="1" aria-label="Próximo destaque">›</button>';
+    root.querySelectorAll("[data-hero-step]").forEach(button=>button.addEventListener("click",()=>moveHero(Number(button.dataset.heroStep))));
+    root.querySelectorAll("[data-hero-index]").forEach(button=>button.addEventListener("click",()=>showHero(Number(button.dataset.heroIndex))));
+  }
+  function showHero(index){
+    if(!heroItems.length)return;
+    heroIndex=(index+heroItems.length)%heroItems.length;
+    setHero(heroItems[heroIndex],isSeriesView());
+    renderHeroControls();
+  }
+  function moveHero(step){showHero(heroIndex+step);}
+  function refreshHeroCarousel(reset=true){
+    if(heroTimer){clearInterval(heroTimer);heroTimer=null;}
+    if(state.view==="live")return;
+    const next=heroItemsForView();
+    if(reset||heroView!==state.view)heroIndex=0;
+    heroView=state.view;
+    heroItems=next;
+    if(heroIndex>=heroItems.length)heroIndex=0;
+    if(heroItems.length)showHero(heroIndex);
+    else renderHeroControls();
+    if(heroItems.length>1){
+      heroTimer=setInterval(()=>{if(!heroPaused&&!document.hidden)moveHero(1);},8000);
+    }
+  }
+  function bindHeroCarousel(){
+    const hero=$("#hero"),controls=$("#hero-carousel-controls");
+    hero.addEventListener("mouseenter",()=>{heroPaused=true;});
+    hero.addEventListener("mouseleave",()=>{heroPaused=false;});
+    let touchStart=0;
+    hero.addEventListener("touchstart",event=>{touchStart=event.changedTouches[0]?.clientX||0;},{passive:true});
+    hero.addEventListener("touchend",event=>{
+      const end=event.changedTouches[0]?.clientX||0,delta=end-touchStart;
+      if(Math.abs(delta)>55)moveHero(delta<0?1:-1);
+    },{passive:true});
+    if(controls)controls.addEventListener("keydown",event=>{if(event.key==="ArrowLeft")moveHero(-1);if(event.key==="ArrowRight")moveHero(1);});
   }
   function makeCard(item,isSeries){
     const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries);
@@ -967,7 +1034,7 @@
         const existing=state.seriesIndex||[],visible=visibleSeriesItems(existing);
         if(existing.length){
           populateFilters(visible,true);render();
-          const first=sortedItems(visible,true)[0];if(first)setHero(first,true);
+          refreshHeroCarousel(true);
         }else{
           $("#load-status").textContent="Preparando catálogo de "+(view==="novelas"?"novelas":"séries")+"…";
           render();
@@ -1000,7 +1067,7 @@
       }
       if(token!==viewSwitchToken)return;
       const items=allItems();populateFilters(items,false);render();
-      const first=sortedItems(items,false)[0];if(first)setHero(first,false);
+      refreshHeroCarousel(true);
       $("#load-status").textContent="";
     }catch(error){
       if(error.name!=="AbortError"&&token===viewSwitchToken){
@@ -1081,6 +1148,7 @@
   async function init(){
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
+    bindHeroCarousel();
     const [,,movies]=await Promise.all([
       loadMeta("detalhes.txt",state.movieMeta),
       loadMovieEvaluation(),
@@ -1090,7 +1158,7 @@
     state.sortedCache.movies=null;
     populateFilters(state.movies,false);
     render();
-    const first=sortedItems(state.movies,false)[0];if(first)setHero(first,false);
+    refreshHeroCarousel(true);
     $("#load-status").textContent="";
     loadMovieLaunches().then(()=>{
       try{
