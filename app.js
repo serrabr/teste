@@ -501,9 +501,11 @@
     openItem(item,true,false);
     const eps=item.episodes||[];
     if(!item.episodesSorted){eps.sort((a,b)=>a.season-b.season||a.number-b.number);item.episodesSorted=true;}
-    const index=eps.findIndex(ep=>ep.season===record.season&&ep.number===record.episode&&ep.url===record.url);
+    const index=eps.findIndex(ep=>ep.season===record.season&&ep.number===record.episode);
     if(index<0)return;
-    play(eps[index].url,eps[index].title,eps,index,null,episodeProgressContext(item,eps[index]));
+    const episode=eps[index],sources=[{title:episode.title,url:episode.url},...(episode.alternatives||[])];
+    const selected=sources.find(source=>source.url===record.url)||sources[0];
+    play(selected.url,selected.title,eps,index,sources.filter(source=>source.url!==selected.url),episodeProgressContext(item,{...episode,title:selected.title,url:selected.url}));
   }
   let episodeQueue=null,episodeIndex=-1;
   function updateEpisodeControls(){
