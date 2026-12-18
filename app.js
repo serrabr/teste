@@ -4,7 +4,7 @@
   const seriesFiles = Array.from({length:25},(_,i)=>"Series/series_unified_part"+String(i+1).padStart(2,"0")+".m3u");
   const liveFile = "CanaisOn.m3u";
   const $ = s => document.querySelector(s);
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesMap:new Map(),seriesLoadedCount:0,seriesController:null,seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
@@ -113,6 +113,26 @@
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||"";}
   function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
   let seriesLoadPromise=null;
+  async function loadSeriesLogos(){
+    if(state.seriesLogosLoaded)return;
+    try{
+      const response=await fetch(ROOT+"series_logos.txt");
+      if(!response.ok)throw new Error("Arquivo series_logos.txt indisponível");
+      const text=await response.text();
+      for(const line of text.split(/\r?\n/)){
+        const split=line.indexOf("\t");
+        if(split<0)continue;
+        const rawTitle=line.slice(0,split).replace(/^#+/,"").trim();
+        const url=line.slice(split+1).trim();
+        if(!rawTitle||!/^https?:\/\//i.test(url))continue;
+        const base=rawTitle.replace(/\s+S\d{1,2}E\d{1,3}\b.*$/i,"").trim();
+        const key=norm(base);
+        if(key&&!state.seriesLogos.has(key))state.seriesLogos.set(key,url);
+      }
+    }catch(error){console.warn("Logos adicionais de séries indisponíveis; mantendo os logos atuais.",error);}
+    state.seriesLogosLoaded=true;
+  }
+  function seriesLogoFor(title){return state.seriesLogos.get(norm(title))||"";}
   function mergeSeriesEpisodes(target,incoming){
     for(const candidate of incoming){
       // Só agrupa quando temporada E número do episódio são iguais.
@@ -139,7 +159,7 @@
       const metadataTask=state.seriesMetaLoaded
         ? Promise.resolve()
         : loadMeta("detalhes_series.txt",state.seriesMeta).then(()=>{state.seriesMetaLoaded=true;});
-      await Promise.all([metadataTask,loadSeriesEvaluation()]);
+      await Promise.all([metadataTask,loadSeriesEvaluation(),loadSeriesLogos()]);
       const batch=1800;
       for(let fileIndex=state.seriesLoadedCount;fileIndex<seriesFiles.length;fileIndex++){
         if(controller.signal.aborted||!isSeriesView())return;
@@ -154,7 +174,8 @@
             const ep=parsed[i],m=ep.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i);
             const base=(m?m[1]:ep.title).trim(),key=norm(base);
             let group=fileMap.get(key);
-            if(!group){group={key,title:base,logo:ep.logo,episodes:[],group:ep.group};fileMap.set(key,group);}
+            if(!group){group={key,title:base,logo:seriesLogoFor(base)||ep.logo,episodes:[],group:ep.group};fileMap.set(key,group);}
+            else if(!group.logo||seriesLogoFor(base))group.logo=seriesLogoFor(base)||group.logo;
             group.episodes.push({title:ep.title,url:ep.url,season:m?+m[2]:1,number:m?+m[3]:group.episodes.length+1,alternatives:[]});
           }
           if(end<parsed.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -163,6 +184,7 @@
         for(const [key,part] of fileMap){
           let group=state.seriesMap.get(key);
           if(!group){group={...part,episodes:[]};state.seriesMap.set(key,group);}
+          else if(seriesLogoFor(group.title))group.logo=seriesLogoFor(group.title);
           mergeSeriesEpisodes(group.episodes,part.episodes);
         }
         state.seriesLoadedCount=fileIndex+1;
