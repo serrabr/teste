@@ -721,28 +721,29 @@
 }
 
 
-/* Filtros de categoria e ano reduzidos em 30% somente no mobile */
+/* Filtros de categoria e ano ampliados em 30% somente no mobile */
 @media screen and (max-width:600px){
   .content-area .view-tools #category-filter,
   .content-area .view-tools #year-filter{
     box-sizing:border-box !important;
     justify-self:center !important;
-    width:70% !important;
-    max-width:70% !important;
+    flex:1 1 0 !important;
+    width:91% !important;
+    max-width:91% !important;
     min-width:0 !important;
-    height:34px !important;
-    min-height:34px !important;
-    padding:0 17px 0 7px !important;
-    border-radius:8px !important;
-    font-size:8.5px !important;
+    height:44px !important;
+    min-height:44px !important;
+    padding:0 22px 0 9px !important;
+    border-radius:10px !important;
+    font-size:11px !important;
     line-height:1 !important;
   }
 }
 
 
-/* Ajustes solicitados: restaurar menu superior e compactar cabeçalho do catálogo */
-/* As contagens das prateleiras ficam ocultas no PC e no celular. */
-.shelf-count{display:none!important}
+/* Ajustes solicitados: restaurar contagens e compactar cabeçalho do catálogo */
+/* Contagem de títulos de cada categoria visível no PC e no celular. */
+.shelf-count{display:inline!important}
 
 /* O rótulo vazio não reserva espaço acima do nome da página. */
 #section-kicker:empty{display:none!important}
