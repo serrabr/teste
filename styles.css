@@ -874,7 +874,7 @@
     width:100%;
     height:100%;
     background-size:cover !important;
-    background-position:center center !important;
+    background-position:center 32% !important;
     background-repeat:no-repeat !important;
     opacity:.68;
   }
