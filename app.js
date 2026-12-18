@@ -655,7 +655,7 @@
     const year=yearOf(item,isSeries),rating=ratingOf(item,isSeries),url=poster(item);
     const srcset=/image\.tmdb\.org\/t\/p\//i.test(url)
       ?url.replace(/\/t\/p\/[^/]+\//,"/t/p/w185/")+" 185w, "+url.replace(/\/t\/p\/[^/]+\//,"/t/p/w342/")+" 342w":"";
-    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" width="150" height="225" sizes="(max-width:600px) 32vw, (max-width:900px) 22vw, 160px" '+(srcset?'srcset="'+esc(srcset)+'" ':'')+'src="'+esc(url)+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.removeAttribute(&quot;srcset&quot;);this.src=&quot;https://placehold.co/400x600/393130/eee?text=FILMY&quot;"><span class="card-play">▶</span></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
+    return '<article class="media-card" data-key="'+esc(item.key||item.url)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" fetchpriority="low" width="150" height="225" sizes="(max-width:600px) 32vw, (max-width:900px) 22vw, 160px" '+(srcset?'srcset="'+esc(srcset)+'" ':'')+'src="'+esc(url)+'" alt="'+esc(item.title)+'" onerror="this.onerror=null;this.removeAttribute(&quot;srcset&quot;);this.src=&quot;https://placehold.co/400x600/393130/eee?text=FILMY&quot;"></div><div class="card-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div><div class="card-sub">'+(year?'<span>'+esc(year)+'</span>':"")+(rating?'<span class="rating">★ '+esc(rating)+'</span>':"")+'</div></article>';
   }
   function allItems(){return isSeriesView()?(state.seriesIndex||[]):state.view==="live"?state.live:state.movies;}
   function sortedItems(items,isSeries){
@@ -839,7 +839,7 @@
     const categories=[...new Set(state.live.map(x=>cleanCategory(x.group,false)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
-    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"><span class="card-play">▶</span></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
     if(state.liveUrl&&state.liveTitle){
       const idx=state.live.findIndex(x=>x.url===state.liveUrl);
       if(idx>=0){liveQueue=state.live;liveTry(idx,true);}
@@ -926,8 +926,13 @@
     $("#detail-meta").innerHTML=detailParts.join("<span>•</span>");
     $("#detail-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
     $("#episode-area").innerHTML="";
-    $("#detail-play").style.display="inline-flex";
-    $("#detail-play").onclick=()=>play(item.url,item.title,null,-1,findMovieAlternatives(item),movieProgressContext(item,item.url));
+    const watchButton=$("#detail-play");
+    watchButton.hidden=false;
+    watchButton.removeAttribute("hidden");
+    watchButton.style.setProperty("display","inline-flex","important");
+    watchButton.style.setProperty("visibility","visible","important");
+    watchButton.style.setProperty("opacity","1","important");
+    watchButton.onclick=()=>play(item.url,item.title,null,-1,findMovieAlternatives(item),movieProgressContext(item,item.url));
     $("#detail-modal").classList.add("open");
     $("#detail-modal").setAttribute("aria-hidden","false");
     if(playNow){$("#detail-modal").classList.remove("open");play(item.url,item.title,null,-1,findMovieAlternatives(item),movieProgressContext(item,item.url));}
