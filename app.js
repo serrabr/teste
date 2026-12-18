@@ -104,6 +104,20 @@
     }
     state.movieLaunchesLoaded=true;
   }
+  function similarLaunchMovieTitle(a,b){
+    const x=movieMatchKey(a),y=movieMatchKey(b);
+    if(!x||!y)return false;
+    if(x===y)return true;
+    const numbers=value=>value.match(/\\d+/g)||[];
+    const numsA=numbers(x),numsB=numbers(y);
+    if(numsA.join("|")!==numsB.join("|"))return false;
+    const ignored=new Set(["o","a","as","os","de","da","do","das","dos","e","na","no","nas","nos","um","uma"]);
+    const A=new Set(x.split(" ").filter(token=>token&&!ignored.has(token)));
+    const B=new Set(y.split(" ").filter(token=>token&&!ignored.has(token)));
+    if(!A.size||!B.size)return false;
+    const overlap=[...A].filter(token=>B.has(token)).length/Math.max(A.size,B.size);
+    return overlap>=.8;
+  }
   function applyMovieLaunches(items){
     if(!state.movieLaunches.length)return;
     const used=new Set();
@@ -111,7 +125,7 @@
       const candidates=items.filter(item=>{
         if(used.has(item.url))return false;
         const year=String(yearOf(item,false)||"");
-        return (!year||year===entry.year)&&similarMovieTitle(item.title,entry.title);
+        return (!year||year===entry.year)&&similarLaunchMovieTitle(item.title,entry.title);
       });
       if(!candidates.length)continue;
       candidates.sort((a,b)=>{
