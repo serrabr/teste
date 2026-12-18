@@ -7,7 +7,7 @@
   <meta name="description" content="Filmes, séries, novelas e TV ao vivo em uma experiência moderna e elegante.">
   <title>FILMY — Filmes, Séries, Novelas e TV ao Vivo</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="styles.css?v=20261218-historico-acoes1">
+  <link rel="stylesheet" href="styles.css?v=20261218-pix-ajuda1">
 </head>
 <body>
   <main class="stage">
@@ -24,9 +24,25 @@
         <div class="top-actions">
           <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar filmes e séries..." autocomplete="off"></label>
           <button class="icon-button" id="search-toggle" aria-label="Buscar">⌕</button>
-          <div class="avatar">F</div>
+          <button class="avatar pix-trigger" id="pix-open" type="button" aria-label="Apoiar o projeto via PIX" aria-haspopup="dialog" aria-expanded="false" title="Apoie o projeto público via PIX">PIX</button>
         </div>
       </header>
+
+      <div class="pix-backdrop" id="pix-modal" aria-hidden="true">
+        <section class="pix-dialog" role="dialog" aria-modal="true" aria-labelledby="pix-title" aria-describedby="pix-description">
+          <button class="pix-close" id="pix-close" type="button" aria-label="Fechar">×</button>
+          <span class="pix-kicker">APOIE O FILMY</span>
+          <h2 id="pix-title">Ajude a manter este projeto público</h2>
+          <p id="pix-description">O FILMY é um projeto público. Caso queira contribuir para ajudar na sua manutenção e continuidade, você pode copiar a chave PIX abaixo. Toda ajuda é voluntária e agradecida!</p>
+          <label class="pix-key-label" for="pix-key-value">CHAVE PIX</label>
+          <div class="pix-key-row">
+            <input id="pix-key-value" type="text" readonly value="96aa16a2-9507-4d56-b74f-d77fbaf3a929" aria-label="Chave PIX para copiar">
+            <button id="pix-copy" type="button">Copiar chave</button>
+          </div>
+          <p class="pix-copy-status" id="pix-copy-status" role="status" aria-live="polite"></p>
+          <span class="pix-thanks">Obrigado por apoiar este projeto! ♥</span>
+        </section>
+      </div>
 
       <aside class="sidebar" aria-label="Navegação por catálogo">
         <button class="side-button selected" data-view="movies" title="Filmes" aria-label="Filmes"><span class="side-letter">F</span></button>
@@ -110,6 +126,6 @@
     </section>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js" defer></script>
-  <script src="app.js?v=20261218-historico-acoes1" defer></script>
+  <script src="app.js?v=20261218-pix-ajuda1" defer></script>
 </body>
 </html>
