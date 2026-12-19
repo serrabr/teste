@@ -659,14 +659,15 @@
           const key=evaluationKey(name);
           return key===expected||similarMovieTitle(name,entry.title);
         });
-        const catalogYear=Number(yearOf(item,true))||0;
-        return titleMatches&&(!catalogYear||catalogYear===entry.year);
+        return titleMatches;
       });
       if(!candidates.length)continue;
       candidates.sort((a,b)=>{
+        const yearA=Number(yearOf(a,true))===entry.year?1:0;
+        const yearB=Number(yearOf(b,true))===entry.year?1:0;
         const exactA=[a.title,a.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
         const exactB=[b.title,b.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
-        return exactB-exactA;
+        return (exactB-exactA)||(yearB-yearA);
       });
       const item=candidates[0],identity=item.id||item.key||item.title;
       const slug=heroAssetSlug(entry.title);
@@ -732,7 +733,16 @@
     heroItems=next;
     if(heroIndex>=heroItems.length)heroIndex=0;
     if(heroItems.length)showHero(heroIndex);
-    else renderHeroControls();
+    else{
+      $("#hero-poster").style.backgroundImage="none";
+      $("#hero-kicker").textContent=state.view==="novelas"?"NOVELAS EM DESTAQUE":state.view==="series"?"SÉRIES EM DESTAQUE":"";
+      $("#hero-title").textContent=state.view==="novelas"?"Novelas em destaque":state.view==="series"?"Séries em destaque":"";
+      $("#hero-meta").textContent="";
+      $("#hero-description").textContent="Os títulos em destaque desta página não foram encontrados no catálogo.";
+      $("#hero-play").hidden=true;
+      $("#hero-info").hidden=true;
+      renderHeroControls();
+    }
     if(heroItems.length>1){
       heroTimer=setInterval(()=>{if(!heroPaused&&!document.hidden)moveHero(1);},8000);
     }
