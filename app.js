@@ -624,14 +624,14 @@
     "super-mario-galaxy-o-filme","todo-mundo-em-panico-6","toy-story-5","verity"
   ]);
   function heroAssetSlug(title){
-    return String(title||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    return String(title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   }
   async function loadHeroTitleList(path){
     const response=await fetch(ROOT+path);
     if(!response.ok)throw new Error("Lista de destaque indisponível: "+path);
     const text=await response.text(),entries=[];
-    for(const line of text.split(/\\r?\\n/)){
-      const match=line.match(/^\\s*(?:\\d+\\.\\s*)?(.+?),\\s*(\\d{4})\\s*$/);
+    for(const line of text.split(/\r?\n/)){
+      const match=line.match(/^\s*(?:\d+\.\s*)?(.+?),\s*(\d{4})\s*$/);
       if(!match)continue;
       const title=match[1].trim(),year=Number(match[2]);
       if(title&&year)entries.push({title,year});
