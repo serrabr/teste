@@ -994,3 +994,9 @@
 #hero-poster{position:absolute!important;inset:0 0 0 25%!important;width:auto!important;height:100%!important;}
 @media(max-width:900px){#hero{height:430px!important;min-height:430px!important;max-height:430px!important;flex:0 0 430px!important;}#hero-poster{inset:0 0 0 10%!important;}}
 @media(max-width:600px){#hero{height:420px!important;min-height:420px!important;max-height:420px!important;flex:0 0 420px!important;}#hero-poster{inset:0!important;}}
+
+
+/* Título do destaque: manter o nome completo em uma linha, reduzindo a fonte conforme necessário. */
+#hero .hero-copy{width:100%;max-width:min(900px,100%);}
+#hero .hero h1,#hero h1{white-space:nowrap;font-size:clamp(22px,3.6vw,52px);letter-spacing:-1.6px;max-width:100%;}
+@media(max-width:600px){#hero h1{font-size:clamp(18px,5.8vw,30px);letter-spacing:-.8px;}}
