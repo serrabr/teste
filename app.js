@@ -219,6 +219,8 @@
   let heroTimer=null;
   let heroView="";
   let heroPaused=false;
+  let seriesHeroTitles=[];
+  let novelHeroTitles=[];
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
@@ -576,7 +578,7 @@
           state.sortedCache.series=null;render();refreshHeroCarousel(true);
         }
       });
-      const evaluations=Promise.all([loadSeriesEvaluation(),loadNovelEvaluation()]).then(()=>{
+      const evaluations=Promise.all([loadSeriesEvaluation(),loadNovelEvaluation(),loadSeriesHeroTitles(),loadNovelHeroTitles()]).then(()=>{
         if(isSeriesView()){state.sortedCache.series=null;render();refreshHeroCarousel(true);}
       });
       await Promise.all([seriesMetaIndexPromise,evaluations]);
@@ -621,6 +623,59 @@
     "resident-evil","scare-out","star-wars-the-mandalorian-and-grogu",
     "super-mario-galaxy-o-filme","todo-mundo-em-panico-6","toy-story-5","verity"
   ]);
+  function heroAssetSlug(title){
+    return String(title||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  }
+  async function loadHeroTitleList(path){
+    const response=await fetch(ROOT+path);
+    if(!response.ok)throw new Error("Lista de destaque indisponível: "+path);
+    const text=await response.text(),entries=[];
+    for(const line of text.split(/\\r?\\n/)){
+      const match=line.match(/^\\s*(?:\\d+\\.\\s*)?(.+?),\\s*(\\d{4})\\s*$/);
+      if(!match)continue;
+      const title=match[1].trim(),year=Number(match[2]);
+      if(title&&year)entries.push({title,year});
+    }
+    return entries;
+  }
+  async function loadSeriesHeroTitles(){
+    try{seriesHeroTitles=await loadHeroTitleList("Logo%20Series%202026/Lista%20series.txt");}
+    catch(error){seriesHeroTitles=[];console.warn("Lista de destaques de séries indisponível.",error);}
+  }
+  async function loadNovelHeroTitles(){
+    try{novelHeroTitles=await loadHeroTitleList("Logo%20Novelas/Lista%20novelas.txt");}
+    catch(error){novelHeroTitles=[];console.warn("Lista de destaques de novelas indisponível.",error);}
+  }
+  function heroItemsFromTitleList(entries,items,folder){
+    const selected=[],used=new Set();
+    for(const entry of entries){
+      const expected=evaluationKey(entry.title);
+      const candidates=items.filter(item=>{
+        const identity=item.id||item.key||item.title;
+        if(used.has(identity))return false;
+        const meta=metadata(item,true);
+        const names=[item.title,item.base,meta.entry,meta.title].filter(Boolean);
+        const titleMatches=names.some(name=>{
+          const key=evaluationKey(name);
+          return key===expected||similarMovieTitle(name,entry.title);
+        });
+        const catalogYear=Number(yearOf(item,true))||0;
+        return titleMatches&&(!catalogYear||catalogYear===entry.year);
+      });
+      if(!candidates.length)continue;
+      candidates.sort((a,b)=>{
+        const exactA=[a.title,a.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
+        const exactB=[b.title,b.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
+        return exactB-exactA;
+      });
+      const item=candidates[0],identity=item.id||item.key||item.title;
+      const slug=heroAssetSlug(entry.title);
+      item.heroImage=new URL("./"+folder+"/"+slug+"_"+entry.year+"_3x1.jpg",document.baseURI).href;
+      used.add(identity);
+      selected.push(item);
+    }
+    return selected;
+  }
   function heroItemsForView(){
     if(state.view==="movies"){
       const ranked=[...state.movieEvaluation.values()].filter(entry=>entry.year===2026).sort((a,b)=>a.order-b.order);
@@ -646,13 +701,9 @@
     if(isSeriesView()){
       let items=visibleSeriesItems(state.seriesIndex||[]);
       items=state.view==="novelas"?items.filter(isNovelCategory):items.filter(item=>!isSeriesNovel(item));
-      const previousSort=state.sort;
-      state.sort="rating";
-      state.sortedCache.series=null;
-      const selected=sortedItems(items,true).slice(0,6);
-      state.sort=previousSort;
-      state.sortedCache.series=null;
-      return selected;
+      return state.view==="novelas"
+        ?heroItemsFromTitleList(novelHeroTitles,items,"Logo%20Novelas")
+        :heroItemsFromTitleList(seriesHeroTitles,items,"Logo%20Series%202026");
     }
     return [];
   }
