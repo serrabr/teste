@@ -376,7 +376,7 @@
         if(!match)continue;
         const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
         const key=evaluationKey(title);
-        if(key&&!rank.has(key))rank.set(key,{year,order});
+        if(key&&!rank.has(key))rank.set(key,{year,order,title});
       }
       state.movieEvaluation=rank;
     }catch(error){
@@ -587,7 +587,7 @@
   }
   function setHero(item,isSeries){
     if(!item)return;const meta=metadata(item,isSeries);
-    $("#hero-poster").style.backgroundImage='url("'+poster(item)+'")';
+    $("#hero-poster").style.backgroundImage='url("'+(item.heroImage||poster(item))+'")';
     $("#hero-kicker").textContent=state.view==="novelas"?"NOVELA EM DESTAQUE":isSeries?"SÉRIE EM DESTAQUE":"FILME EM DESTAQUE";
     $("#hero-title").textContent=item.title;
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries);
@@ -611,11 +611,37 @@
     $("#hero-info").style.setProperty("display","inline-flex","important");
     $("#hero-play").onclick=()=>openItem(item,isSeries,!isSeries);$("#hero-info").onclick=()=>openItem(item,isSeries,false);
   }
+  const movieHero2026Assets = new Set([
+    "a-odisseia","all-wishes-come-true","backrooms","blades-of-the-guardians",
+    "cara-de-um-focinho-de-outro","devoradores-de-estrelas","disclosure-day","goat",
+    "heart-of-the-beast","homem-aranha-um-novo-dia","jogos-vorazes-amanhecer-na-colheita",
+    "kung-fu-soccer","michael","minions-monsters","moana-live-action",
+    "o-diabo-veste-prada-2","o-morro-dos-ventos-uivantes","obsession",
+    "once-upon-a-time-in-the-middle-east","panico-7","pegasus-3","ramayana",
+    "resident-evil","scare-out","star-wars-the-mandalorian-and-grogu",
+    "super-mario-galaxy-o-filme","todo-mundo-em-panico-6","toy-story-5","verity"
+  ]);
   function heroItemsForView(){
     if(state.view==="movies"){
-      const launches=state.movies.filter(item=>item.launch2026Date).sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
-      if(launches.length)return launches.slice(0,6);
-      return sortedItems(state.movies,false).slice(0,6);
+      const ranked=[...state.movieEvaluation.values()].filter(entry=>entry.year===2026).sort((a,b)=>a.order-b.order);
+      const selected=[],used=new Set();
+      for(const entry of ranked){
+        const slug=evaluationKey(entry.title).replace(/\\s+/g,"-");
+        if(!movieHero2026Assets.has(slug))continue;
+        const candidates=state.movies.filter(item=>{
+          const identity=item.id||item.key||item.title;
+          if(used.has(identity))return false;
+          const catalogYear=String(yearOf(item,false)||"");
+          return (!catalogYear||catalogYear==="2026")&&similarMovieTitle(item.title,entry.title);
+        });
+        if(!candidates.length)continue;
+        candidates.sort((a,b)=>(movieMatchKey(b.title)===movieMatchKey(entry.title)?1:0)-(movieMatchKey(a.title)===movieMatchKey(entry.title)?1:0));
+        const item=candidates[0],identity=item.id||item.key||item.title;
+        used.add(identity);
+        item.heroImage=new URL("./Logo%20Filmes%202026/"+slug+"_2026_3x1.jpg",document.baseURI).href;
+        selected.push(item);
+      }
+      return selected;
     }
     if(isSeriesView()){
       let items=visibleSeriesItems(state.seriesIndex||[]);
