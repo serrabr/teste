@@ -987,3 +987,10 @@
   transform:none;
 }
 #hero .hero-actions { opacity:1 !important; visibility:visible !important; }
+
+
+/* Destaque com dimensões fixas: a troca de imagens não altera a altura do banner. */
+#hero{height:490px!important;min-height:490px!important;max-height:490px!important;flex:0 0 490px!important;}
+#hero-poster{position:absolute!important;inset:0 0 0 25%!important;width:auto!important;height:100%!important;}
+@media(max-width:900px){#hero{height:430px!important;min-height:430px!important;max-height:430px!important;flex:0 0 430px!important;}#hero-poster{inset:0 0 0 10%!important;}}
+@media(max-width:600px){#hero{height:420px!important;min-height:420px!important;max-height:420px!important;flex:0 0 420px!important;}#hero-poster{inset:0!important;}}
