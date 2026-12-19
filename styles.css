@@ -1003,3 +1003,14 @@
 
 /* No PC, a imagem do destaque ocupa toda a largura e altura do banner. */
 @media(min-width:901px){#hero-poster{inset:0!important;width:100%!important;height:100%!important;background-size:cover!important;background-position:center center!important;}}
+
+
+/* Ajustes solicitados: barra superior 35% mais baixa e destaque mobile 30% menor. */
+.topbar{height:53px!important;min-height:53px!important;}
+@media(max-width:900px){.topbar{height:44px!important;min-height:44px!important;}}
+@media(max-width:600px){
+  .topbar{height:40px!important;min-height:40px!important;}
+  #hero{height:294px!important;min-height:294px!important;max-height:294px!important;flex:0 0 294px!important;}
+  #hero .hero-copy{width:128%;max-width:none;transform:scale(.78);transform-origin:bottom left;}
+  #hero-poster{inset:0!important;background-size:cover!important;background-position:center 25%!important;}
+}
