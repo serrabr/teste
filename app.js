@@ -626,7 +626,7 @@
       const ranked=[...state.movieEvaluation.values()].filter(entry=>entry.year===2026).sort((a,b)=>a.order-b.order);
       const selected=[],used=new Set();
       for(const entry of ranked){
-        const slug=evaluationKey(entry.title).replace(/\\s+/g,"-");
+        const slug=evaluationKey(entry.title).replace(/\s+/g,"-");
         if(!movieHero2026Assets.has(slug))continue;
         const candidates=state.movies.filter(item=>{
           const identity=item.id||item.key||item.title;
