@@ -8,6 +8,29 @@
 
   const $ = s => document.querySelector(s);
 
+  const HLS_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js";
+  let hlsLoadPromise = null;
+  function ensureHls(){
+    if(window.Hls)return Promise.resolve(window.Hls);
+    if(!hlsLoadPromise){
+      hlsLoadPromise=new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=HLS_SCRIPT_URL;
+        script.async=true;
+        script.onload=()=>{
+          if(window.Hls)resolve(window.Hls);
+          else{hlsLoadPromise=null;reject(new Error("HLS.js não ficou disponível após o carregamento."));}
+        };
+        script.onerror=()=>{
+          hlsLoadPromise=null;
+          reject(new Error("Não foi possível carregar HLS.js."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return hlsLoadPromise;
+  }
+
   const CACHE_DB_NAME = "filmy-catalog-cache";
   const CACHE_STORE = "assets";
   const CACHE_MAX_BYTES = 32 * 1024 * 1024;
@@ -921,13 +944,25 @@
     };
     video.onplaying=()=>{if(token!==livePlaybackToken)return;liveStarted=true;clearTimeout(liveCheckTimer);liveStatus(channel.title);};
     video.onerror=failed;
-    if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&window.Hls.isSupported()){
-      liveHls=new window.Hls({manifestLoadingTimeOut:10000,levelLoadingTimeOut:10000});
-      liveHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
-      liveHls.loadSource(proxiedMediaUrl(channel.url));liveHls.attachMedia(video);
-      liveHls.on(window.Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
-    }else{
+    const playNatively=()=>{
+      if(token!==livePlaybackToken)return;
       video.src=proxiedMediaUrl(channel.url);video.load();video.play().catch(()=>{});
+    };
+    if(/\.m3u8(?:$|\?)/i.test(channel.url)){
+      ensureHls().then(Hls=>{
+        if(token!==livePlaybackToken)return;
+        if(!Hls.isSupported()){playNatively();return;}
+        liveHls=new Hls({manifestLoadingTimeOut:10000,levelLoadingTimeOut:10000});
+        liveHls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
+        liveHls.loadSource(proxiedMediaUrl(channel.url));liveHls.attachMedia(video);
+        liveHls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
+      }).catch(error=>{
+        if(token!==livePlaybackToken)return;
+        console.warn("HLS.js indisponível; tentando reprodução nativa.",error);
+        playNatively();
+      });
+    }else{
+      playNatively();
     }
     liveCheckTimer=setTimeout(()=>{if(token===livePlaybackToken&&!liveStarted)failed();},15000);
   }
@@ -1334,13 +1369,25 @@
     },12000);
     setVideoSource(item.url);
   }
-  function setVideoSource(url,video=$("#video-player")){
+  function setVideoSource(url,video=$("#video-player"),token=sourceToken){
     const v=video;
     if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}
-    if(/\.m3u8(?:$|\?)/i.test(url)&&window.Hls&&window.Hls.isSupported()){
-      hlsInstance=new window.Hls();hlsInstance.loadSource(proxiedMediaUrl(url));hlsInstance.attachMedia(v);
-      hlsInstance.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
-    }else{v.src=proxiedMediaUrl(url);v.load();v.play().catch(()=>{});}
+    const playNatively=()=>{
+      if(token!==sourceToken)return;
+      v.src=proxiedMediaUrl(url);v.load();v.play().catch(()=>{});
+    };
+    if(!/\.m3u8(?:$|\?)/i.test(url)){playNatively();return;}
+    ensureHls().then(Hls=>{
+      if(token!==sourceToken||v!==$("#video-player"))return;
+      if(!Hls.isSupported()){playNatively();return;}
+      hlsInstance=new Hls();
+      hlsInstance.loadSource(proxiedMediaUrl(url));hlsInstance.attachMedia(v);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+    }).catch(error=>{
+      if(token!==sourceToken)return;
+      console.warn("HLS.js indisponível; tentando reprodução nativa.",error);
+      playNatively();
+    });
   }
   function play(url,title,queue=null,index=-1,alternatives=null,progressContext=null){
     suppressResumeProgress=false;
