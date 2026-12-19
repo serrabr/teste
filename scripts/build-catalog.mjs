@@ -59,7 +59,7 @@ for(const path of MOVIES){
   const year=m.year||yearOf(tvg)||yearOf(e.title)||yearOf(group.split("|").pop());
   const key=movieKey(e.title)+"|"+year;
   if(!movieGroups.has(key))movieGroups.set(key,{key,id:"m"+createHash("sha1").update(key).digest("hex").slice(0,14),title:e.title,logo:attr(e.info,"tvg-logo"),group,year,rating:m.rating||"",genres:m.genres||"",entries:[]});
-  const item=movieGroups.get(key);if(!item.logo)item.logo=attr(e.info,"tvg-logo");item.entries.push(e);
+  const item=movieGroups.get(key);item.group=group;if(!item.logo)item.logo=attr(e.info,"tvg-logo");item.entries.push(e);
  }
 }
 const movies=[...movieGroups.values()],movieIndex=["#FILMY-MOVIES-V1"];
