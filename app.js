@@ -627,7 +627,7 @@
     return String(title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   }
   async function loadHeroTitleList(path){
-    const response=await fetch(ROOT+path);
+    const response=await fetch(new URL("./"+path,document.baseURI),{cache:"no-store"});
     if(!response.ok)throw new Error("Lista de destaque indisponível: "+path);
     const text=await response.text(),entries=[];
     for(const line of text.split(/\r?\n/)){
