@@ -31,6 +31,7 @@ jobs:
         run: |
           mkdir -p public
           cp index.html styles.css app.js catalog-worker.js public/
+          cp -R "Logo Filmes 2026" public/
           node scripts/build-catalog.mjs
       - name: Montar artefato do site
         uses: actions/upload-pages-artifact@v3
