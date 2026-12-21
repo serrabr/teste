@@ -1502,3 +1502,43 @@
   pointer-events:none!important;
   transform:translateY(10px)!important;
 }
+
+
+/* FILMY — cadeado de toque exclusivo do fullscreen mobile */
+.player-video-shell .player-screen-lock{display:none!important}
+.player-screen-lock{
+  position:absolute;
+  top:calc(env(safe-area-inset-top,0px) + 14px);
+  left:calc(env(safe-area-inset-left,0px) + 14px);
+  z-index:12;
+  width:42px;height:42px;
+  align-items:center;justify-content:center;
+  padding:0;border:1px solid rgba(255,255,255,.2);
+  border-radius:50%;color:#fff;
+  background:rgba(12,12,12,.72);
+  box-shadow:0 3px 14px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  cursor:pointer;touch-action:manipulation;
+}
+.player-screen-lock .player-lock-icon{width:21px;height:21px}
+.player-screen-lock .player-lock-open{display:none}
+.player-video-shell:fullscreen .player-screen-lock,
+.player-video-shell:-webkit-full-screen .player-screen-lock,
+#player-modal.is-mobile-expanded .player-screen-lock{
+  display:flex!important;
+}
+#player-modal.player-touch-locked .player-screen-lock .player-lock-closed{display:none}
+#player-modal.player-touch-locked .player-screen-lock .player-lock-open{display:block}
+#player-modal.player-touch-locked .player-head,
+#player-modal.player-touch-locked .player-video-shell .custom-player-controls,
+#player-modal.player-touch-locked .source-switcher,
+#player-modal.player-touch-locked .external-play-wrap{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+#player-modal.is-mobile-expanded.player-touch-locked .player-screen-lock{
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+}
+.player-video-shell:fullscreen .player-screen-lock,
+.player-video-shell:-webkit-full-screen .player-screen-lock{
+  opacity:1;visibility:visible;pointer-events:auto;
+}
