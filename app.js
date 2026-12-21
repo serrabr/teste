@@ -1622,7 +1622,7 @@
     suppressResumeProgress=false;
     const episode=episodeQueue[nextIndex];
     episodeIndex=nextIndex;
-    if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey};}
+    if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey,lastSaved:0};}
     $("#player-title").textContent=episode.title;
     const episodePanel=$("#player-episode-panel");
     if(episodePanel&&!episodePanel.hidden)renderPlayerEpisodePanel();
@@ -1830,10 +1830,12 @@
         speedMenu.hidden=!opening;
         speedToggle.setAttribute("aria-expanded",String(opening));
         if(opening){renderSpeedMenu();revealControls(false);}
+        else revealControls(true);
       });
       document.addEventListener("pointerdown",event=>{
         if(speedMenu.hidden||speedToggle.contains(event.target)||speedMenu.contains(event.target))return;
         closeSpeedMenu();
+        revealControls(true);
       });
     }
     video.addEventListener("loadedmetadata",()=>{
@@ -1920,7 +1922,6 @@
           playerModal.classList.remove("player-ui-hidden");
           revealControls(false);
         }else if(isNativeFullscreen()){
-          setScreenLocked(false);
           if(document.fullscreenElement===videoShell&&document.exitFullscreen)await document.exitFullscreen();
           else if(document.webkitFullscreenElement===videoShell&&document.webkitExitFullscreen)document.webkitExitFullscreen();
         }else if(isIOSDevice()){
