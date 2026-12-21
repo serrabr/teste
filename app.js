@@ -1175,12 +1175,17 @@
     if(!panel||!toggle||!seasonSelect||!list)return;
     const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
     const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
+    const playerEpisodeTitle=$("#player-video-top-title");
+    const current=enabled?episodeQueue[episodeIndex]:null;
     toggle.hidden=!enabled;
     if(bottomPrevious){bottomPrevious.hidden=!enabled;bottomPrevious.disabled=!enabled||episodeIndex<=0;}
     if(bottomNext){bottomNext.hidden=!enabled;bottomNext.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
+    if(playerEpisodeTitle){
+      playerEpisodeTitle.hidden=!enabled;
+      playerEpisodeTitle.textContent=enabled?(current?.title||activeProgress?.title||("Episódio "+(episodeIndex+1))):"";
+    }
     if(!enabled){panel.hidden=true;return;}
     const seasons=[...new Set(episodeQueue.map(ep=>Number(ep.season)||1))].sort((a,b)=>a-b);
-    const current=episodeQueue[episodeIndex];
     const selectedSeason=Number(seasonSelect.value)||Number(current?.season)||seasons[0];
     seasonSelect.innerHTML=seasons.map(season=>'<option value="'+season+'">Temporada '+String(season).padStart(2,"0")+'</option>').join("");
     seasonSelect.value=String(seasons.includes(selectedSeason)?selectedSeason:(current?.season||seasons[0]));
