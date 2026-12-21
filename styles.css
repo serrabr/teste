@@ -1369,3 +1369,111 @@
 @media(orientation:portrait){
   #player-modal.is-mobile-expanded .player-video-shell #video-player{object-fit:contain}
 }
+
+
+/* FILMY — ajuste do fullscreen CSS no Safari/iPhone */
+#player-modal.is-mobile-expanded{
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#000!important;
+  backdrop-filter:none!important;
+  box-sizing:border-box!important;
+}
+#player-modal.is-mobile-expanded .player-panel{
+  position:relative;
+  display:flex!important;
+  flex:1 1 100%;
+  flex-direction:column;
+  align-items:stretch;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  max-height:none!important;
+  min-width:0;
+  min-height:0;
+  margin:0!important;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:#000;
+  box-sizing:border-box;
+}
+#player-modal.is-mobile-expanded .player-head{
+  position:absolute;
+  z-index:5;
+  top:calc(env(safe-area-inset-top) + 8px);
+  right:calc(env(safe-area-inset-right) + 10px);
+  left:10px;
+  display:flex;
+  justify-content:flex-end;
+  min-height:0;
+  margin:0;
+  padding:0;
+  pointer-events:none;
+}
+#player-modal.is-mobile-expanded .player-head > span{display:none}
+#player-modal.is-mobile-expanded .player-head .player-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  pointer-events:auto;
+}
+#player-modal.is-mobile-expanded .player-head .episode-nav{display:none}
+#player-modal.is-mobile-expanded .player-head .close-button{
+  position:static;
+  width:38px;
+  height:38px;
+  background:rgba(20,20,20,.72);
+}
+#player-modal.is-mobile-expanded .player-video-shell{
+  display:flex;
+  flex:1 1 auto;
+  align-items:center;
+  justify-content:center;
+  width:100%!important;
+  max-width:none!important;
+  height:auto!important;
+  max-height:none!important;
+  min-width:0;
+  min-height:0;
+  aspect-ratio:auto;
+  margin:0;
+  border:0;
+  border-radius:0;
+  overflow:hidden;
+  background:#000;
+}
+#player-modal.is-mobile-expanded .player-video-shell #video-player{
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain;
+}
+#player-modal.is-mobile-expanded .player-video-shell .custom-player-controls{
+  padding:22px 16px calc(16px + env(safe-area-inset-bottom));
+}
+#player-modal.is-mobile-expanded .source-switcher,
+#player-modal.is-mobile-expanded .external-play-wrap{
+  display:none!important;
+}
+@media(max-width:700px){
+  #player-modal.is-mobile-expanded .player-video-shell .custom-player-controls{
+    padding:18px 10px calc(14px + env(safe-area-inset-bottom));
+  }
+}
