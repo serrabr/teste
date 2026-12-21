@@ -1671,6 +1671,11 @@
     const volume=$("#player-volume");
     const qualityToggle=$("#player-quality-toggle");
     const qualityMenu=$("#player-quality-menu");
+    const speedToggle=$("#player-speed-toggle");
+    const speedMenu=$("#player-speed-menu");
+    const episodeToggle=$("#player-episodes-toggle");
+    const episodePanel=$("#player-episode-panel");
+    const episodeSeason=$("#player-episode-season");
     const pipButton=$("#player-pip");
     const fullscreenButton=$("#player-fullscreen");
     const videoShell=$("#player-video-shell");
@@ -1697,7 +1702,7 @@
         controlsHideTimer=setTimeout(()=>{
           controlsHideTimer=null;
           if(video.paused||video.ended)return;
-          if(qualityMenu&&!qualityMenu.hidden)return;
+          if((qualityMenu&&!qualityMenu.hidden)||(speedMenu&&!speedMenu.hidden)||(episodePanel&&!episodePanel.hidden))return;
           if(isFullscreen())playerModal.classList.add("player-ui-hidden");
           else videoShell.classList.add("controls-hidden");
         },2800);
@@ -1792,6 +1797,73 @@
       video.muted=next===0;
       updateControls();
     });
+    const speedRates=[0.5,0.75,1,1.25,1.5,1.75,2];
+    const updateSpeedLabel=()=>{
+      if(speedToggle)speedToggle.textContent=playerPlaybackRate+"x";
+    };
+    const closeSpeedMenu=()=>{
+      if(speedMenu)speedMenu.hidden=true;
+      if(speedToggle)speedToggle.setAttribute("aria-expanded","false");
+    };
+    const renderSpeedMenu=()=>{
+      if(!speedMenu)return;
+      speedMenu.innerHTML=speedRates.map(rate=>'<button type="button" class="player-speed-option'+(rate===playerPlaybackRate?' active':'')+'" role="menuitemradio" aria-checked="'+(rate===playerPlaybackRate)+'" data-speed="'+rate+'">'+(rate===1?'Normal':rate+"x")+(rate===playerPlaybackRate?'<span>✓</span>':'')+'</button>').join("");
+      speedMenu.querySelectorAll("[data-speed]").forEach(button=>button.addEventListener("click",()=>{
+        const rate=Number(button.dataset.speed);
+        if(!speedRates.includes(rate))return;
+        playerPlaybackRate=rate;
+        try{video.playbackRate=rate;}catch(error){console.warn("Velocidade não suportada por esta fonte.",error);}
+        try{localStorage.setItem(PLAYER_SPEED_KEY,String(rate));}catch{}
+        updateSpeedLabel();
+        renderSpeedMenu();
+        closeSpeedMenu();
+        revealControls(true);
+      }));
+    };
+    if(speedToggle&&speedMenu){
+      updateSpeedLabel();
+      renderSpeedMenu();
+      speedToggle.addEventListener("click",()=>{
+        const opening=speedMenu.hidden;
+        closePlayerQualityMenu();
+        if(episodePanel)episodePanel.hidden=true;
+        speedMenu.hidden=!opening;
+        speedToggle.setAttribute("aria-expanded",String(opening));
+        if(opening){renderSpeedMenu();revealControls(false);}
+      });
+      document.addEventListener("pointerdown",event=>{
+        if(speedMenu.hidden||speedToggle.contains(event.target)||speedMenu.contains(event.target))return;
+        closeSpeedMenu();
+      });
+    }
+    video.addEventListener("loadedmetadata",()=>{
+      try{video.playbackRate=playerPlaybackRate;}catch(error){console.warn("Não foi possível aplicar a velocidade selecionada.",error);}
+    });
+    if(episodeToggle&&episodePanel){
+      episodeToggle.addEventListener("click",()=>{
+        if(!Array.isArray(episodeQueue)||!episodeQueue.length)return;
+        const opening=episodePanel.hidden;
+        episodePanel.hidden=!opening;
+        closePlayerQualityMenu();
+        closeSpeedMenu();
+        if(opening){renderPlayerEpisodePanel();revealControls(false);}
+        else revealControls(true);
+      });
+      $("#player-episode-close").addEventListener("click",()=>{
+        episodePanel.hidden=true;revealControls(true);
+      });
+      episodeSeason.addEventListener("change",renderPlayerEpisodePanel);
+      $("#player-panel-previous").addEventListener("click",()=>moveEpisode(-1));
+      $("#player-panel-next").addEventListener("click",()=>moveEpisode(1));
+      $("#player-autonext-toggle").addEventListener("change",event=>{
+        autoNextEnabled=event.target.checked;
+        try{localStorage.setItem(AUTO_NEXT_KEY,String(autoNextEnabled));}catch{}
+      });
+    }
+    $("#player-next-play").addEventListener("click",()=>{
+      clearNextEpisodeCountdown();moveEpisode(1);
+    });
+    $("#player-next-cancel").addEventListener("click",clearNextEpisodeCountdown);
     if(qualityToggle&&qualityMenu){
       qualityToggle.addEventListener("click",()=>{
         if(qualityToggle.hidden)return;
