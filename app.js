@@ -1767,6 +1767,11 @@
     const openVolumePopover=()=>{
       if(!volumePopover||!muteButton)return;
       const opening=volumePopover.hidden;
+      if(opening){
+        closePlayerQualityMenu();
+        closeSpeedMenu();
+        if(episodePanel)episodePanel.hidden=true;
+      }
       volumePopover.hidden=!opening;
       muteButton.setAttribute("aria-expanded",String(opening));
       if(opening)revealControls(false);
