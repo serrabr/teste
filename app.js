@@ -938,7 +938,7 @@
     if(video){video.pause();video.removeAttribute("src");video.load();}
     if(liveHls){liveHls.destroy();liveHls=null;}
   }
-  function liveStatus(message){const el=$("#live-player-title");if(el)el.textContent=message;}
+  function liveStatus(message){const el=$("#live-player-title");if(el)el.textContent=message;const overlay=$("#live-video-title");if(overlay)overlay.textContent=message;}
   function liveTry(index,reset=false){
     if(!liveQueue.length)return;
     if(reset)liveAttempted.clear();
@@ -950,6 +950,8 @@
     liveIndex=index;
     const channel=liveQueue[index],video=$("#live-video"),token=++livePlaybackToken;
     let liveStarted=false;
+    video.controls=false;
+    const liveTitle=$("#live-video-title");if(liveTitle)liveTitle.textContent=channel.title;
     liveAttempted.add(index);state.liveUrl=channel.url;state.liveTitle=channel.title;
     stopLiveSource();
     liveStatus(channel.title+" — conectando…");
@@ -1001,7 +1003,7 @@
     const categories=[...new Set(state.live.map(x=>cleanCategory(x.group,false)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
-    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><div class="live-video-shell" id="live-video-shell"><video id="live-video" playsinline></video><div class="live-video-title" id="live-video-title">Escolha um canal para assistir</div><div class="live-custom-controls" id="live-custom-controls"><button type="button" id="live-play-pause" class="live-control" aria-label="Reproduzir" title="Reproduzir"><span class="live-icon-play">▶</span><span class="live-icon-pause">Ⅱ</span></button><div class="live-volume-wrap"><button type="button" id="live-volume-toggle" class="live-control" aria-label="Volume" title="Volume">◖))</button><div class="live-volume-popover" id="live-volume-popover" hidden><input id="live-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></div></div><button type="button" id="live-pip" class="live-control" aria-label="Picture-in-Picture" title="Picture-in-Picture">▣</button><button type="button" id="live-fullscreen" class="live-control" aria-label="Tela cheia" title="Tela cheia">⛶</button></div></div><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled aria-label="Canal anterior" title="Canal anterior">‹</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled aria-label="Próximo canal" title="Próximo canal">›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
     if(state.liveUrl&&state.liveTitle){
       const idx=state.live.findIndex(x=>x.url===state.liveUrl);
       if(idx>=0){liveQueue=state.live;liveTry(idx,true);}
@@ -1012,6 +1014,15 @@
     }));
     $("#live-previous").onclick=()=>liveMove(-1);
     $("#live-next").onclick=()=>liveMove(1);
+    const liveVideo=$("#live-video"),liveShell=$("#live-video-shell"),playToggle=$("#live-play-pause"),volumeToggle=$("#live-volume-toggle"),volumePopover=$("#live-volume-popover"),volumeRange=$("#live-volume");
+    playToggle.onclick=()=>{if(liveVideo.paused)liveVideo.play().catch(()=>{});else liveVideo.pause();};
+    liveVideo.onplay=()=>playToggle.classList.add("is-playing");
+    liveVideo.onpause=()=>playToggle.classList.remove("is-playing");
+    liveVideo.onclick=()=>{if(liveVideo.paused)liveVideo.play().catch(()=>{});else liveVideo.pause();};
+    volumeToggle.onclick=()=>{volumePopover.hidden=!volumePopover.hidden;};
+    volumeRange.oninput=()=>{liveVideo.volume=Number(volumeRange.value);liveVideo.muted=liveVideo.volume===0;};
+    $("#live-pip").onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(document.pictureInPictureEnabled&&liveVideo.requestPictureInPicture)await liveVideo.requestPictureInPicture();}catch(error){console.warn("Picture-in-Picture indisponível.",error);}};
+    $("#live-fullscreen").onclick=async()=>{try{if(document.fullscreenElement===liveShell||document.webkitFullscreenElement===liveShell){if(document.exitFullscreen)await document.exitFullscreen();else document.webkitExitFullscreen?.();}else if(liveShell.requestFullscreen)await liveShell.requestFullscreen();else if(liveShell.webkitRequestFullscreen)liveShell.webkitRequestFullscreen();else liveShell.classList.toggle("is-live-expanded");}catch(error){liveShell.classList.toggle("is-live-expanded");}};
   }
   function render(resetPage){
     if(resetPage)state.page=1;
@@ -1087,7 +1098,6 @@
     $("#detail-cover").style.backgroundImage='url("'+poster(item)+'")';
     $("#detail-meta").innerHTML=detailParts.join("<span>•</span>");
     $("#detail-synopsis").textContent=meta.synopsis||"Sinopse não disponível.";
-    $("#episode-area").innerHTML="";
     const watchButton=$("#detail-play");
     watchButton.hidden=false;
     watchButton.removeAttribute("hidden");
