@@ -1186,7 +1186,7 @@
     list.innerHTML=seasonEpisodes.map(ep=>'<button type="button" class="player-episode-item'+(ep._index===episodeIndex?' active':'')+'" data-episode-index="'+ep._index+'"><span class="player-episode-item-number">E'+String(ep.number||ep._index+1).padStart(2,"0")+'</span><span class="player-episode-item-copy"><strong>'+esc(ep.title||("Episódio "+(ep._index+1)))+'</strong><small>'+(ep.alternatives?.length?ep.alternatives.length+" fontes disponíveis":"Episódio")+'</small></span><span class="player-episode-item-state">'+(ep._index===episodeIndex?"▶":"")+'</span></button>').join("");
     list.querySelectorAll("[data-episode-index]").forEach(button=>button.addEventListener("click",()=>{
       const index=Number(button.dataset.episodeIndex);
-      if(Number.isInteger(index)&&index!==episodeIndex)moveEpisode(index-episodeIndex);
+      if(Number.isInteger(index)&&index!==episodeIndex)moveEpisode(index,true);
       panel.hidden=true;
     }));
     const previous=$("#player-panel-previous"),next=$("#player-panel-next");
@@ -1614,9 +1614,9 @@
       setVideoSource(url);
     }
   }
-  function moveEpisode(step){
+  function moveEpisode(step,absolute=false){
     if(!episodeQueue)return;
-    const nextIndex=step===1||step===-1?episodeIndex+step:Number(step);
+    const nextIndex=absolute?Number(step):episodeIndex+step;
     if(!Number.isInteger(nextIndex)||nextIndex<0||nextIndex>=episodeQueue.length)return;
     clearNextEpisodeCountdown();
     suppressResumeProgress=false;
