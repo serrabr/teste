@@ -1918,3 +1918,26 @@
     right:auto!important;
   }
 }
+
+
+/* FILMY — centralizar o título do episódio somente em telas mobile */
+@media(max-width:700px){
+  .player-video-shell .player-video-top-title{
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100% - 24px);
+    text-align:center;
+  }
+}
+@media(pointer:coarse) and (orientation:landscape){
+  .player-video-shell .player-video-top-title{
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100% - 24px);
+    text-align:center;
+  }
+}
