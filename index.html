@@ -136,6 +136,10 @@
 
   <div class="player-backdrop" id="player-modal" aria-hidden="true">
     <section class="player-panel" role="dialog" aria-modal="true" aria-label="Reprodutor">
+      <button class="player-screen-lock" id="player-screen-lock" type="button" aria-label="Bloquear tela" title="Bloquear tela" aria-pressed="false" hidden>
+        <svg class="player-lock-icon player-lock-closed" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg>
+        <svg class="player-lock-icon player-lock-open" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg>
+      </button>
       <div class="player-head"><span id="player-title">Reproduzindo</span><div class="player-actions"><button class="episode-nav" id="episode-previous" type="button" hidden disabled>‹ Anterior</button><button class="episode-nav" id="episode-next" type="button" hidden disabled>Próximo ›</button><button class="close-button" id="close-player" aria-label="Fechar">×</button></div></div>
       <div class="player-video-shell" id="player-video-shell">
         <video id="video-player" playsinline crossorigin="anonymous" preload="metadata"></video>
