@@ -1623,3 +1623,111 @@
   .player-next-actions{width:100%}
   .player-next-actions button{flex:1}
 }
+
+
+/* FILMY — ações superiores para episódios e tela cheia */
+.player-video-shell .player-video-top-actions{
+  position:absolute;z-index:6;top:10px;right:11px;
+  display:flex;align-items:center;gap:7px;
+  opacity:1;visibility:visible;pointer-events:auto;
+  transition:opacity .22s ease,visibility .22s ease;
+}
+.player-video-shell .player-video-top-actions .player-episodes-toggle,
+.player-video-shell .player-video-top-actions .player-fullscreen-button{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;min-width:34px;height:34px;min-height:34px;padding:6px;
+  border:1px solid rgba(255,255,255,.2);border-radius:9px;
+  background:rgba(10,10,10,.62);color:#fff;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.player-video-shell .player-video-top-actions .player-episodes-toggle:hover,
+.player-video-shell .player-video-top-actions .player-fullscreen-button:hover{
+  border-color:rgba(233,184,75,.75);background:rgba(25,22,18,.88);color:#f4cb70;
+}
+.player-video-shell .player-video-top-actions .player-icon{width:19px;height:19px}
+.player-video-shell .player-video-top-actions button[hidden]{display:none!important}
+.player-video-shell .player-video-top-actions .player-fullscreen-button.is-active{color:#f4cb70}
+
+/* As ações superiores acompanham o auto-hide de toda a interface. */
+#player-modal.player-ui-hidden .player-video-top-actions{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+
+/* Contador no canto direito, acima da barra de progresso. */
+.player-video-shell .player-progress-meta{
+  display:flex;align-items:center;justify-content:flex-end;
+  width:100%;min-height:14px;margin:0 0 5px;padding:0 1px;
+}
+.player-video-shell .player-progress-meta .player-time-group{
+  justify-content:flex-end;gap:5px;margin:0;
+}
+.player-video-shell .player-progress-meta .player-time{
+  font-size:10px;line-height:1.2;
+}
+
+/* Volume compacto: o painel só aparece quando o ícone é acionado. */
+.player-volume-wrap{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.player-video-shell .player-volume-wrap .player-mute-button{
+  width:30px;min-width:30px;height:30px;min-height:30px;padding:3px;
+}
+.player-volume-popover{
+  position:absolute;z-index:15;left:0;bottom:calc(100% + 12px);
+  display:flex;align-items:center;gap:9px;
+  width:174px;min-height:48px;padding:8px 9px;
+  border:1px solid rgba(255,255,255,.16);border-radius:10px;
+  background:rgba(27,23,22,.97);box-shadow:0 12px 34px rgba(0,0,0,.48);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.player-volume-popover[hidden]{display:none!important}
+.player-volume-popover .player-volume{
+  display:block;width:90px;min-width:55px;max-width:100px;
+  height:4px;flex:1 1 auto;
+}
+.player-volume-mute-action{
+  flex:0 0 auto;min-height:30px;padding:5px 7px;
+  border:1px solid rgba(233,184,75,.42);border-radius:7px;
+  background:rgba(233,184,75,.12);color:#f2d18b;
+  font:700 9px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer;
+}
+.player-volume-mute-action:hover{background:rgba(233,184,75,.23)}
+.player-mute-button.is-muted{color:#e9b84b}
+.player-mute-button[aria-expanded="true"]{background:rgba(255,255,255,.12);color:#f4cb70}
+.player-video-shell .custom-player-progress-row{display:flex;flex-direction:column;gap:0}
+@media(max-width:700px){
+  .player-video-shell .player-video-top-actions{
+    top:calc(env(safe-area-inset-top,0px) + 10px);
+    right:calc(env(safe-area-inset-right,0px) + 10px);
+    gap:6px;
+  }
+  .player-video-shell .player-video-top-actions .player-episodes-toggle,
+  .player-video-shell .player-video-top-actions .player-fullscreen-button{
+    width:36px;min-width:36px;height:36px;min-height:36px;
+  }
+  .player-video-shell .player-video-top-actions .player-icon{width:20px;height:20px}
+  #player-modal.is-mobile-expanded .player-head{
+    justify-content:flex-start!important;
+    right:auto!important;
+    left:calc(env(safe-area-inset-left,0px) + 9px)!important;
+    width:auto!important;
+    background:none!important;
+  }
+  #player-modal.is-mobile-expanded .player-head .close-button{
+    width:36px;height:36px;
+  }
+  .player-video-shell .player-progress-meta{min-height:13px;margin-bottom:4px}
+  .player-video-shell .player-progress-meta .player-time{font-size:9px}
+  .player-volume-popover{
+    left:0;width:164px;min-height:46px;padding:7px 8px;
+  }
+  .player-volume-popover .player-volume{min-width:48px;max-width:88px}
+  .player-volume-mute-action{font-size:8px;padding:5px 6px}
+}
+@media(max-width:360px){
+  .player-video-shell .custom-player-main-controls{gap:4px}
+  .player-control-cluster{gap:3px}
+  .player-video-shell .custom-control-button{width:27px;min-width:27px;height:27px;min-height:27px}
+  .player-video-shell .player-utility-controls{gap:3px}
+  .player-speed-button{min-width:32px;padding:0 4px;font-size:8px}
+  .player-quality-button{min-width:42px;padding:0 4px;font-size:7px}
+  .player-video-shell .player-pip-button{width:26px;min-width:26px;height:26px;min-height:26px}
+}
