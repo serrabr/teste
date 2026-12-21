@@ -1560,7 +1560,16 @@
   }
   function closePlayer(){
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
-    const v=$("#video-player");saveResumeProgress(true);
+    const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
+    saveResumeProgress(true);
+    modal.classList.remove("is-mobile-expanded");
+    if(document.fullscreenElement===shell&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+    else if(document.webkitFullscreenElement===shell)document.webkitExitFullscreen?.();
+    if(fullscreenButton){
+      fullscreenButton.classList.remove("is-active");
+      fullscreenButton.setAttribute("aria-label","Tela cheia");
+      fullscreenButton.title="Tela cheia";
+    }
     if(document.pictureInPictureElement===v&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});
     v.pause();if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}clearPlayerQuality();v.removeAttribute("src");v.load();
     v.onerror=null;v.onplaying=null;hideExternalPlayback();sourceStatus("");
@@ -1708,11 +1717,14 @@
       video.addEventListener(eventName,updateControls);
     });
 
-    const isFullscreen=()=>document.fullscreenElement===videoShell||
-      document.webkitFullscreenElement===videoShell||
-      Boolean(video.webkitDisplayingFullscreen);
-    const supportsFullscreen=()=>Boolean(videoShell.requestFullscreen||
-      videoShell.webkitRequestFullscreen||video.webkitEnterFullscreen);
+    const playerModal=$("#player-modal");
+    const isIOSDevice=()=>/(iPad|iPhone|iPod)/i.test(navigator.userAgent)||
+      (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    const isNativeFullscreen=()=>document.fullscreenElement===videoShell||
+      document.webkitFullscreenElement===videoShell;
+    const isFullscreen=()=>isNativeFullscreen()||playerModal.classList.contains("is-mobile-expanded");
+    // O modo expandido por CSS também garante tela cheia quando a API nativa não existe.
+    const supportsFullscreen=()=>Boolean(videoShell);
     const supportsPictureInPicture=()=>Boolean(
       (document.pictureInPictureEnabled&&typeof video.requestPictureInPicture==="function")||
       (typeof video.webkitSetPresentationMode==="function"&&video.webkitSupportsPresentationMode?.("picture-in-picture"))
@@ -1738,18 +1750,29 @@
     };
     const toggleFullscreen=async()=>{
       try{
-        if(isFullscreen()){
-          if(document.exitFullscreen)await document.exitFullscreen();
-          else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
-          else if(video.webkitDisplayingFullscreen)video.webkitExitFullscreen?.();
-          return;
+        if(playerModal.classList.contains("is-mobile-expanded")){
+          playerModal.classList.remove("is-mobile-expanded");
+          revealControls(false);
+        }else if(isNativeFullscreen()){
+          if(document.fullscreenElement===videoShell&&document.exitFullscreen)await document.exitFullscreen();
+          else if(document.webkitFullscreenElement===videoShell&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+        }else if(isIOSDevice()){
+          // No iPhone, não usar o fullscreen nativo do elemento <video>:
+          // ele substitui a camada HTML e oculta os controles personalizados.
+          playerModal.classList.add("is-mobile-expanded");
+          revealControls(false);
+        }else if(videoShell.requestFullscreen){
+          await videoShell.requestFullscreen();
+        }else if(videoShell.webkitRequestFullscreen){
+          videoShell.webkitRequestFullscreen();
+        }else{
+          playerModal.classList.add("is-mobile-expanded");
+          revealControls(false);
         }
-        if(videoShell.requestFullscreen)await videoShell.requestFullscreen();
-        else if(videoShell.webkitRequestFullscreen)videoShell.webkitRequestFullscreen();
-        else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
       }catch(error){
-        console.warn("Tela cheia indisponível neste navegador.",error);
-        sourceStatus("Não foi possível ativar a tela cheia neste navegador.");
+        console.warn("Fullscreen nativo indisponível; usando expansão do player.",error);
+        playerModal.classList.add("is-mobile-expanded");
+        revealControls(false);
       }
       updateViewModeButtons();
     };
@@ -1773,8 +1796,6 @@
       fullscreenButton.addEventListener("click",toggleFullscreen);
       document.addEventListener("fullscreenchange",updateViewModeButtons);
       document.addEventListener("webkitfullscreenchange",updateViewModeButtons);
-      video.addEventListener("webkitbeginfullscreen",updateViewModeButtons);
-      video.addEventListener("webkitendfullscreen",updateViewModeButtons);
     }
     if(pipButton){
       pipButton.addEventListener("click",togglePictureInPicture);

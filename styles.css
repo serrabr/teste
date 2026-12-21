@@ -1315,3 +1315,49 @@
   .player-video-shell:-webkit-full-screen .custom-player-controls{padding:22px 12px 14px}
 }
 
+
+
+/* FILMY — fullscreen expandido com controles HTML preservados no iPhone e fallback mobile */
+#player-modal.is-mobile-expanded{
+  position:fixed;inset:0;z-index:50;
+  display:flex!important;align-items:stretch;justify-content:stretch;
+  width:100vw;height:100vh;height:100dvh;
+  padding:0;overflow:hidden;overscroll-behavior:none;
+  border-radius:0;background:#000;backdrop-filter:none;
+}
+#player-modal.is-mobile-expanded .player-panel{
+  display:flex;flex-direction:column;align-items:stretch;
+  width:100%;height:100%;min-width:0;min-height:0;max-height:none;
+  margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#000;
+}
+#player-modal.is-mobile-expanded .player-head{
+  flex:0 0 auto;min-height:42px;margin:0;padding:0 4px 8px;
+}
+#player-modal.is-mobile-expanded .player-video-shell{
+  flex:1 1 auto;min-width:0;min-height:0;
+  width:100%;height:auto;max-height:none;aspect-ratio:auto;
+  border-radius:0;overflow:hidden;
+}
+#player-modal.is-mobile-expanded .player-video-shell #video-player{
+  width:100%;height:100%;max-height:none;object-fit:contain;
+}
+#player-modal.is-mobile-expanded .player-video-shell .custom-player-controls{
+  padding:22px 12px 14px;
+}
+#player-modal.is-mobile-expanded .player-video-shell.controls-hidden .custom-player-controls:not(:focus-within){
+  opacity:1;visibility:visible;pointer-events:auto;transform:none;
+}
+#player-modal.is-mobile-expanded .source-switcher,
+#player-modal.is-mobile-expanded .external-play-wrap{
+  flex:0 0 auto;max-height:22vh;overflow:auto;
+}
+#player-modal.is-mobile-expanded .player-head .close-button{
+  flex:0 0 auto;
+}
+@media(max-width:700px){
+  #player-modal.is-mobile-expanded .player-head{min-height:40px;padding-bottom:6px}
+  #player-modal.is-mobile-expanded .player-video-shell .custom-player-controls{
+    padding:19px 9px 12px;
+  }
+}
