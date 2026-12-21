@@ -1445,6 +1445,94 @@
     episodeQueue=null;episodeIndex=-1;activeProgress=null;updateEpisodeControls();renderSourceControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
+  function formatPlayerTime(value){
+    if(!Number.isFinite(value)||value<0)return "0:00";
+    const total=Math.floor(value),seconds=String(total%60).padStart(2,"0");
+    const minutes=Math.floor(total/60);
+    return minutes>=60
+      ?Math.floor(minutes/60)+":"+String(minutes%60).padStart(2,"0")+":"+seconds
+      :minutes+":"+seconds;
+  }
+  function bindCustomPlayerControls(){
+    const video=$("#video-player");
+    const playButton=$("#player-play-pause");
+    const progress=$("#player-progress");
+    const currentTime=$("#player-current-time");
+    const duration=$("#player-duration");
+    const muteButton=$("#player-mute");
+    const volume=$("#player-volume");
+    if(!video||!playButton||!progress||!currentTime||!duration||!muteButton||!volume)return;
+
+    video.controls=false;
+    let seeking=false;
+    const updateControls=()=>{
+      const total=Number.isFinite(video.duration)&&video.duration>0?video.duration:0;
+      const current=Number.isFinite(video.currentTime)&&video.currentTime>0?video.currentTime:0;
+      currentTime.textContent=formatPlayerTime(current);
+      duration.textContent=total?formatPlayerTime(total):"0:00";
+      progress.disabled=!total;
+      progress.max=total||100;
+      if(!seeking)progress.value=total?Math.min(current,total):0;
+      const percentage=total?Math.min(100,current/total*100):0;
+      progress.style.setProperty("--progress",percentage+"%");
+      playButton.textContent=video.paused?"▶":"Ⅱ";
+      playButton.setAttribute("aria-label",video.paused?"Reproduzir":"Pausar");
+      playButton.title=video.paused?"Reproduzir":"Pausar";
+      const muted=video.muted||video.volume===0;
+      muteButton.textContent=muted?"🔇":"🔊";
+      muteButton.setAttribute("aria-label",muted?"Ativar som":"Silenciar");
+      muteButton.title=muted?"Ativar som":"Silenciar";
+      if(document.activeElement!==volume)volume.value=String(video.muted?0:video.volume);
+    };
+    const seekBy=seconds=>{
+      if(!Number.isFinite(video.duration)||video.duration<=0)return;
+      video.currentTime=Math.max(0,Math.min(video.duration,(video.currentTime||0)+seconds));
+      updateControls();
+    };
+
+    playButton.addEventListener("click",()=>{
+      if(video.paused)video.play().catch(error=>{
+        console.warn("Não foi possível iniciar a reprodução pelo controle personalizado.",error);
+        sourceStatus("Não foi possível iniciar a reprodução. Tente novamente.");
+      });
+      else video.pause();
+    });
+    $("#player-seek-back").addEventListener("click",()=>seekBy(-10));
+    $("#player-seek-forward").addEventListener("click",()=>seekBy(10));
+    progress.addEventListener("input",()=>{
+      seeking=true;
+      const total=Number.isFinite(video.duration)&&video.duration>0?video.duration:0;
+      if(total){
+        currentTime.textContent=formatPlayerTime(Number(progress.value));
+        const percentage=Math.min(100,Number(progress.value)/total*100);
+        progress.style.setProperty("--progress",percentage+"%");
+      }
+    });
+    progress.addEventListener("change",()=>{
+      const total=Number.isFinite(video.duration)&&video.duration>0?video.duration:0;
+      if(total)video.currentTime=Math.max(0,Math.min(total,Number(progress.value)||0));
+      seeking=false;
+      updateControls();
+    });
+    muteButton.addEventListener("click",()=>{
+      if(video.muted||video.volume===0){
+        video.muted=false;
+        if(video.volume===0)video.volume=Number(volume.value)>0?Number(volume.value):1;
+      }else video.muted=true;
+      updateControls();
+    });
+    volume.addEventListener("input",()=>{
+      const next=Math.max(0,Math.min(1,Number(volume.value)));
+      video.volume=next;
+      video.muted=next===0;
+      updateControls();
+    });
+    ["loadedmetadata","durationchange","timeupdate","play","pause","volumechange","emptied","ended"].forEach(eventName=>{
+      video.addEventListener(eventName,updateControls);
+    });
+    updateControls();
+  }
+
   const viewMemory=Object.create(null);
   function saveViewState(view=state.view){
     viewMemory[view]={query:state.query,sort:state.sort,page:state.page,category:state.category,
@@ -1578,6 +1666,7 @@
     window.scrollTo({top:0,behavior:"smooth"});
   };
   $("#close-player").onclick=closePlayer;
+  bindCustomPlayerControls();
   $("#episode-previous").onclick=()=>moveEpisode(-1);
   $("#episode-next").onclick=()=>moveEpisode(1);
   $("#source-previous").onclick=()=>tryMovieSource(sourceIndex-1,false);
