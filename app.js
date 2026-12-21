@@ -1508,11 +1508,11 @@
       if(!seeking)progress.value=total?Math.min(current,total):0;
       const percentage=total?Math.min(100,current/total*100):0;
       progress.style.setProperty("--progress",percentage+"%");
-      playButton.textContent=video.paused?"▶":"Ⅱ";
+      playButton.classList.toggle("is-playing",!video.paused);
       playButton.setAttribute("aria-label",video.paused?"Reproduzir":"Pausar");
       playButton.title=video.paused?"Reproduzir":"Pausar";
       const muted=video.muted||video.volume===0;
-      muteButton.textContent=muted?"🔇":"🔊";
+      muteButton.classList.toggle("is-muted",muted);
       muteButton.setAttribute("aria-label",muted?"Ativar som":"Silenciar");
       muteButton.title=muted?"Ativar som":"Silenciar";
       if(document.activeElement!==volume)volume.value=String(video.muted?0:video.volume);

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221-player-overlay2">
+  <link rel="stylesheet" href="styles.css?v=20261221-player-icons3">
 </head>
 <body>
   <main class="stage">
@@ -140,17 +140,41 @@
       <div class="player-video-shell" id="player-video-shell">
         <video id="video-player" playsinline crossorigin="anonymous" preload="metadata"></video>
         <div class="custom-player-controls" id="custom-player-controls" aria-label="Controles de reprodução">
+          <div class="custom-player-progress-row">
+            <input id="player-progress" class="player-range player-progress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso do vídeo" disabled>
+          </div>
           <div class="custom-player-main-controls">
-            <button class="custom-control-button primary" id="player-play-pause" type="button" aria-label="Reproduzir" title="Reproduzir">▶</button>
-            <button class="custom-control-button" id="player-seek-back" type="button" aria-label="Voltar 10 segundos" title="Voltar 10 segundos">↶ 10s</button>
-            <button class="custom-control-button" id="player-seek-forward" type="button" aria-label="Avançar 10 segundos" title="Avançar 10 segundos">10s ↷</button>
-            <div class="custom-player-timeline">
+            <div class="player-control-cluster" aria-label="Controles principais">
+              <button class="custom-control-button primary" id="player-play-pause" type="button" aria-label="Reproduzir" title="Reproduzir">
+                <svg class="player-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.25v13.5L19 12 8 5.25Z" fill="currentColor"/></svg>
+                <svg class="player-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.7v14H7zM13.3 5H17v14h-3.7z" fill="currentColor"/></svg>
+              </button>
+              <button class="custom-control-button" id="player-seek-back" type="button" aria-label="Voltar 10 segundos" title="Voltar 10 segundos">
+                <svg class="player-icon player-seek-icon" viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M6.2 8.2a10 10 0 1 1-2 6.1M6.2 3.8v4.8H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <text x="14" y="16.2" text-anchor="middle">10</text>
+                </svg>
+              </button>
+              <button class="custom-control-button" id="player-seek-forward" type="button" aria-label="Avançar 10 segundos" title="Avançar 10 segundos">
+                <svg class="player-icon player-seek-icon" viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M21.8 8.2a10 10 0 1 0 2 6.1M21.8 3.8v4.8H17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <text x="14" y="16.2" text-anchor="middle">10</text>
+                </svg>
+              </button>
+              <button class="custom-control-button player-mute-button" id="player-mute" type="button" aria-label="Silenciar" title="Silenciar">
+                <svg class="player-icon icon-volume" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3.5 9v6h4l5 4V5l-5 4h-4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                  <path class="volume-wave" d="M16 9a5 5 0 0 1 0 6M18.6 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                  <path class="volume-muted-mark" d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            <div class="player-time-group" aria-label="Tempo de reprodução">
               <span class="player-time" id="player-current-time">0:00</span>
-              <input id="player-progress" class="player-range player-progress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso do vídeo" disabled>
+              <span class="player-time-divider" aria-hidden="true">/</span>
               <span class="player-time" id="player-duration">0:00</span>
             </div>
-            <button class="custom-control-button player-mute-button" id="player-mute" type="button" aria-label="Silenciar" title="Silenciar">🔊</button>
-            <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
           </div>
         </div>
       </div>
@@ -158,6 +182,6 @@
       <div class="external-play-wrap" id="external-play-wrap" hidden><div class="external-play-info" id="external-play-note" hidden><span class="external-play-title">O player não conseguiu reproduzir este conteúdo internamente.</span><strong>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</strong></div><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button></div>
     </section>
   </div>
-  <script src="app.js?v=20261221-player-overlay2" defer></script>
+  <script src="app.js?v=20261221-player-icons3" defer></script>
 </body>
 </html>
