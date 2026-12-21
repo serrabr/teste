@@ -1560,7 +1560,9 @@
   }
   function closePlayer(){
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
-    const v=$("#video-player");saveResumeProgress(true);v.pause();if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}clearPlayerQuality();v.removeAttribute("src");v.load();
+    const v=$("#video-player");saveResumeProgress(true);
+    if(document.pictureInPictureElement===v&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});
+    v.pause();if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}clearPlayerQuality();v.removeAttribute("src");v.load();
     v.onerror=null;v.onplaying=null;hideExternalPlayback();sourceStatus("");
     episodeQueue=null;episodeIndex=-1;activeProgress=null;updateEpisodeControls();renderSourceControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
@@ -1583,10 +1585,12 @@
     const volume=$("#player-volume");
     const qualityToggle=$("#player-quality-toggle");
     const qualityMenu=$("#player-quality-menu");
+    const pipButton=$("#player-pip");
+    const fullscreenButton=$("#player-fullscreen");
+    const videoShell=$("#player-video-shell");
     if(!video||!playButton||!progress||!currentTime||!duration||!muteButton||!volume)return;
 
     video.controls=false;
-    const videoShell=$("#player-video-shell");
     if(!videoShell)return;
     let controlsHideTimer=null;
     const clearControlsHide=()=>{
@@ -1703,7 +1707,83 @@
     ["loadedmetadata","durationchange","timeupdate","play","pause","volumechange","emptied","ended"].forEach(eventName=>{
       video.addEventListener(eventName,updateControls);
     });
+
+    const isFullscreen=()=>document.fullscreenElement===videoShell||
+      document.webkitFullscreenElement===videoShell||
+      Boolean(video.webkitDisplayingFullscreen);
+    const supportsFullscreen=()=>Boolean(videoShell.requestFullscreen||
+      videoShell.webkitRequestFullscreen||video.webkitEnterFullscreen);
+    const supportsPictureInPicture=()=>Boolean(
+      (document.pictureInPictureEnabled&&typeof video.requestPictureInPicture==="function")||
+      (typeof video.webkitSetPresentationMode==="function"&&video.webkitSupportsPresentationMode?.("picture-in-picture"))
+    );
+    const updateViewModeButtons=()=>{
+      if(fullscreenButton){
+        const available=supportsFullscreen();
+        fullscreenButton.hidden=!available;
+        const active=isFullscreen();
+        fullscreenButton.classList.toggle("is-active",active);
+        fullscreenButton.setAttribute("aria-label",active?"Sair da tela cheia":"Tela cheia");
+        fullscreenButton.title=active?"Sair da tela cheia":"Tela cheia";
+      }
+      if(pipButton){
+        const available=supportsPictureInPicture();
+        pipButton.hidden=!available;
+        const active=document.pictureInPictureElement===video||
+          video.webkitPresentationMode==="picture-in-picture";
+        pipButton.classList.toggle("is-active",active);
+        pipButton.setAttribute("aria-label",active?"Sair do Picture-in-Picture":"Picture-in-Picture");
+        pipButton.title=active?"Sair do Picture-in-Picture":"Picture-in-Picture";
+      }
+    };
+    const toggleFullscreen=async()=>{
+      try{
+        if(isFullscreen()){
+          if(document.exitFullscreen)await document.exitFullscreen();
+          else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+          else if(video.webkitDisplayingFullscreen)video.webkitExitFullscreen?.();
+          return;
+        }
+        if(videoShell.requestFullscreen)await videoShell.requestFullscreen();
+        else if(videoShell.webkitRequestFullscreen)videoShell.webkitRequestFullscreen();
+        else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+      }catch(error){
+        console.warn("Tela cheia indisponível neste navegador.",error);
+        sourceStatus("Não foi possível ativar a tela cheia neste navegador.");
+      }
+      updateViewModeButtons();
+    };
+    const togglePictureInPicture=async()=>{
+      try{
+        if(document.pictureInPictureElement===video){
+          await document.exitPictureInPicture();
+        }else if(document.pictureInPictureEnabled&&typeof video.requestPictureInPicture==="function"){
+          await video.requestPictureInPicture();
+        }else if(typeof video.webkitSetPresentationMode==="function"){
+          const mode=video.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture";
+          video.webkitSetPresentationMode(mode);
+        }
+      }catch(error){
+        console.warn("Picture-in-Picture indisponível para esta fonte ou navegador.",error);
+        sourceStatus("Picture-in-Picture não está disponível para este vídeo.");
+      }
+      updateViewModeButtons();
+    };
+    if(fullscreenButton){
+      fullscreenButton.addEventListener("click",toggleFullscreen);
+      document.addEventListener("fullscreenchange",updateViewModeButtons);
+      document.addEventListener("webkitfullscreenchange",updateViewModeButtons);
+      video.addEventListener("webkitbeginfullscreen",updateViewModeButtons);
+      video.addEventListener("webkitendfullscreen",updateViewModeButtons);
+    }
+    if(pipButton){
+      pipButton.addEventListener("click",togglePictureInPicture);
+      video.addEventListener("enterpictureinpicture",updateViewModeButtons);
+      video.addEventListener("leavepictureinpicture",updateViewModeButtons);
+      video.addEventListener("webkitpresentationmodechanged",updateViewModeButtons);
+    }
     updateControls();
+    updateViewModeButtons();
   }
 
   const viewMemory=Object.create(null);

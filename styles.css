@@ -1280,3 +1280,38 @@
   .player-quality-chevron{width:10px;height:10px}
 }
 
+/* FILMY — tela cheia e Picture-in-Picture */
+.player-utility-controls{
+  display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-left:auto;
+}
+.player-video-shell .player-pip-button,
+.player-video-shell .player-fullscreen-button{width:30px;min-width:30px;height:30px;min-height:30px}
+.player-video-shell .player-utility-controls .player-icon{width:19px;height:19px}
+.player-fullscreen-button .icon-fullscreen-exit{display:none}
+.player-fullscreen-button.is-active .icon-fullscreen-enter{display:none}
+.player-fullscreen-button.is-active .icon-fullscreen-exit{display:block}
+.player-pip-button.is-active{color:#f4cb70;background:rgba(233,184,75,.15)}
+.player-fullscreen-button.is-active{color:#f4cb70}
+.player-video-shell:fullscreen,
+.player-video-shell:-webkit-full-screen{
+  width:100vw;height:100vh;max-width:none;max-height:none;
+  aspect-ratio:auto;border-radius:0;background:#000;
+  display:flex;align-items:center;justify-content:center;
+}
+.player-video-shell:fullscreen #video-player,
+.player-video-shell:-webkit-full-screen #video-player{
+  width:100%;height:100%;max-height:100vh;object-fit:contain;
+}
+.player-video-shell:fullscreen .custom-player-controls,
+.player-video-shell:-webkit-full-screen .custom-player-controls{
+  padding:38px 28px 22px;
+}
+@media(max-width:700px){
+  .player-utility-controls{gap:4px}
+  .player-video-shell .player-pip-button,
+  .player-video-shell .player-fullscreen-button{width:28px;min-width:28px;height:28px;min-height:28px}
+  .player-video-shell .player-utility-controls .player-icon{width:18px;height:18px}
+  .player-video-shell:fullscreen .custom-player-controls,
+  .player-video-shell:-webkit-full-screen .custom-player-controls{padding:22px 12px 14px}
+}
+
