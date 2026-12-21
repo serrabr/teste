@@ -1965,7 +1965,6 @@
       const onFullscreenChange=()=>{
         if(isFullscreen())revealControls(true);
         else{
-          setScreenLocked(false);
           revealControls(false);
         }
         updateViewModeButtons();
