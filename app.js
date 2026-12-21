@@ -1174,7 +1174,10 @@
     const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
     if(!panel||!toggle||!seasonSelect||!list)return;
     const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
+    const topPrevious=$("#player-episode-previous"),topNext=$("#player-episode-next");
     toggle.hidden=!enabled;
+    if(topPrevious){topPrevious.hidden=!enabled;topPrevious.disabled=!enabled||episodeIndex<=0;}
+    if(topNext){topNext.hidden=!enabled;topNext.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
     if(!enabled){panel.hidden=true;return;}
     const seasons=[...new Set(episodeQueue.map(ep=>Number(ep.season)||1))].sort((a,b)=>a-b);
     const current=episodeQueue[episodeIndex];
@@ -1874,6 +1877,16 @@
     }
     video.addEventListener("loadedmetadata",()=>{
       try{video.playbackRate=playerPlaybackRate;}catch(error){console.warn("Não foi possível aplicar a velocidade selecionada.",error);}
+    });
+    const episodePreviousButton=$("#player-episode-previous");
+    const episodeNextButton=$("#player-episode-next");
+    if(episodePreviousButton)episodePreviousButton.addEventListener("click",()=>{
+      if(episodeIndex>0)moveEpisode(-1);
+      revealControls(true);
+    });
+    if(episodeNextButton)episodeNextButton.addEventListener("click",()=>{
+      if(Array.isArray(episodeQueue)&&episodeIndex<episodeQueue.length-1)moveEpisode(1);
+      revealControls(true);
     });
     if(episodeToggle&&episodePanel){
       episodeToggle.addEventListener("click",()=>{
