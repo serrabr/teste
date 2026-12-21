@@ -1639,6 +1639,9 @@
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
     clearNextEpisodeCountdown();
+    const volumePopover=$("#player-volume-popover"),volumeToggle=$("#player-mute");
+    if(volumePopover)volumePopover.hidden=true;
+    if(volumeToggle)volumeToggle.setAttribute("aria-expanded","false");
     modal.classList.remove("is-mobile-expanded","player-ui-hidden");
     const episodePanel=$("#player-episode-panel");
     if(episodePanel)episodePanel.hidden=true;
@@ -1958,6 +1961,10 @@
       }
     };
     const toggleFullscreen=async()=>{
+      closeVolumePopover();
+      closeSpeedMenu();
+      closePlayerQualityMenu();
+      if(episodePanel)episodePanel.hidden=true;
       try{
         if(playerModal.classList.contains("is-mobile-expanded")){
           playerModal.classList.remove("is-mobile-expanded");
