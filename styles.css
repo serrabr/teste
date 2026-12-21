@@ -1135,3 +1135,80 @@
   .custom-control-button{min-width:32px;padding:5px 6px;font-size:9px}
   .player-volume{min-width:38px}
 }
+
+/* FILMY — controles personalizados integrados sobre o vídeo */
+.player-video-shell{
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  max-height:72vh;
+  overflow:hidden;
+  border-radius:8px;
+  background:#000;
+  isolation:isolate;
+}
+.player-video-shell #video-player{
+  display:block;
+  width:100%;
+  height:100%;
+  max-height:none;
+  background:#000;
+  object-fit:contain;
+  cursor:pointer;
+}
+.player-video-shell .custom-player-controls{
+  position:absolute;
+  z-index:2;
+  right:0;
+  bottom:0;
+  left:0;
+  width:100%;
+  margin:0;
+  padding:clamp(16px,2.4vw,27px) 16px 14px;
+  border:0;
+  background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.54) 30%,rgba(0,0,0,.91) 100%);
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0);
+  transition:opacity .22s ease,transform .22s ease,visibility .22s ease;
+}
+.player-video-shell.controls-hidden .custom-player-controls:not(:focus-within){
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translateY(9px);
+}
+.player-video-shell .custom-control-button{
+  background:rgba(27,23,22,.72);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 2px 9px rgba(0,0,0,.22);
+  backdrop-filter:blur(7px);
+}
+.player-video-shell .custom-control-button.primary{
+  background:#e9b84b;
+  border-color:#f0c45f;
+  color:#241f1b;
+}
+.player-video-shell .custom-player-timeline .player-time{
+  color:#fff8ed;
+  text-shadow:0 1px 3px #000;
+}
+.player-video-shell .player-range{
+  box-shadow:0 1px 4px rgba(0,0,0,.28);
+}
+.player-video-shell .custom-control-button:focus-visible,
+.player-video-shell .player-range:focus-visible{
+  outline:2px solid #f5ca6a;
+  outline-offset:3px;
+}
+@media(max-width:700px){
+  .player-video-shell{max-height:58vh}
+  .player-video-shell .custom-player-controls{padding:13px 8px 10px}
+}
+@media(max-width:380px){
+  .player-video-shell .custom-player-controls{padding:11px 6px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .player-video-shell .custom-player-controls{transition:none}
+}
+

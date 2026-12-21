@@ -1464,6 +1464,39 @@
     if(!video||!playButton||!progress||!currentTime||!duration||!muteButton||!volume)return;
 
     video.controls=false;
+    const videoShell=$("#player-video-shell");
+    if(!videoShell)return;
+    let controlsHideTimer=null;
+    const clearControlsHide=()=>{
+      if(controlsHideTimer!==null){
+        clearTimeout(controlsHideTimer);
+        controlsHideTimer=null;
+      }
+    };
+    const revealControls=(autoHide=false)=>{
+      videoShell.classList.remove("controls-hidden");
+      clearControlsHide();
+      if(autoHide&&!video.paused&&!video.ended){
+        controlsHideTimer=setTimeout(()=>{
+          controlsHideTimer=null;
+          if(!video.paused&&!video.ended)videoShell.classList.add("controls-hidden");
+        },2600);
+      }
+    };
+    videoShell.addEventListener("pointermove",()=>revealControls(true),{passive:true});
+    videoShell.addEventListener("pointerdown",()=>revealControls(false),{passive:true});
+    videoShell.addEventListener("focusin",()=>revealControls(false));
+    video.addEventListener("play",()=>revealControls(true));
+    video.addEventListener("pause",()=>revealControls(false));
+    video.addEventListener("ended",()=>revealControls(false));
+    video.addEventListener("click",()=>{
+      if(video.paused){
+        video.play().catch(error=>{
+          console.warn("Não foi possível iniciar a reprodução pelo vídeo.",error);
+          sourceStatus("Não foi possível iniciar a reprodução. Tente novamente.");
+        });
+      }else video.pause();
+    });
     let seeking=false;
     const updateControls=()=>{
       const total=Number.isFinite(video.duration)&&video.duration>0?video.duration:0;
