@@ -1764,7 +1764,8 @@
         videoShell.classList.add("controls-hidden");
       }else{
         playerModal.classList.remove("player-ui-hidden");
-        revealControls(true);
+        if(isFullscreen())revealControls(true);
+        else revealControls(false);
       }
     };
     if(screenLockButton){
@@ -1864,7 +1865,10 @@
       fullscreenButton.addEventListener("click",toggleFullscreen);
       const onFullscreenChange=()=>{
         if(isFullscreen())revealControls(true);
-        else revealControls(false);
+        else{
+          setScreenLocked(false);
+          revealControls(false);
+        }
         updateViewModeButtons();
       };
       document.addEventListener("fullscreenchange",onFullscreenChange);
