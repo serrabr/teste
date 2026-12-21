@@ -1793,3 +1793,75 @@
     width:92px;min-width:62px;max-width:104px;
   }
 }
+
+
+/* FILMY — navegação de episódios na faixa inferior, após o volume */
+.player-video-shell .player-control-cluster .player-episode-skip{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:30px;min-width:30px;height:30px;min-height:30px;padding:3px;
+  border:0;border-radius:7px;background:transparent;color:#f5f3f0;
+  box-shadow:none;cursor:pointer;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.player-video-shell .player-control-cluster .player-episode-skip:hover:not(:disabled){
+  background:rgba(255,255,255,.12);color:#f4cb70;
+}
+.player-video-shell .player-control-cluster .player-episode-skip:active:not(:disabled){
+  transform:scale(.94);
+}
+.player-video-shell .player-control-cluster .player-episode-skip:disabled{
+  opacity:.32;cursor:default;background:transparent;
+}
+.player-video-shell .player-control-cluster .player-episode-skip .player-icon{
+  display:block;width:18px;height:18px;overflow:visible;
+}
+
+/* O topo fica reservado apenas ao seletor de episódios. */
+.player-video-shell .player-video-top-actions{
+  left:11px;right:auto;justify-content:flex-start;
+}
+.player-video-shell .player-video-top-actions .player-episodes-toggle{
+  display:inline-flex;align-items:center;justify-content:center;
+}
+
+/* No fullscreen expandido, manter o seletor no lado esquerdo também em landscape.
+   O X continua na área de ações do cabeçalho, no lado direito. */
+#player-modal.is-mobile-expanded .player-video-shell .player-video-top-actions{
+  position:absolute!important;
+  top:calc(env(safe-area-inset-top,0px) + 10px)!important;
+  left:calc(env(safe-area-inset-left,0px) + 10px)!important;
+  right:auto!important;
+  width:auto!important;
+  justify-content:flex-start!important;
+}
+#player-modal.is-mobile-expanded .player-video-shell .player-video-top-actions .player-episodes-toggle{
+  display:inline-flex!important;
+}
+
+@media(max-width:700px){
+  .player-video-shell .player-video-top-actions{
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    right:auto;
+    gap:5px;
+  }
+  .player-video-shell .player-control-cluster .player-episode-skip{
+    width:28px;min-width:28px;height:28px;min-height:28px;
+  }
+  .player-video-shell .player-control-cluster .player-episode-skip .player-icon{
+    width:17px;height:17px;
+  }
+}
+@media(max-width:380px){
+  .player-video-shell .custom-player-main-controls{gap:2px}
+  .player-control-cluster{gap:2px}
+  .player-video-shell .custom-control-button,
+  .player-video-shell .player-control-cluster .player-episode-skip{
+    width:26px;min-width:26px;height:26px;min-height:26px;
+  }
+  .player-video-shell .player-control-cluster .player-episode-skip .player-icon{
+    width:16px;height:16px;
+  }
+  .player-video-shell .player-utility-controls{gap:2px}
+  .player-video-shell .player-fullscreen-button,
+  .player-video-shell .player-pip-button{width:26px;min-width:26px;height:26px;min-height:26px}
+}
