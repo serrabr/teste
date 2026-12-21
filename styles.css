@@ -1959,3 +1959,8 @@
 .live-video-shell:fullscreen video,.live-video-shell:-webkit-full-screen video,.live-video-shell.is-live-expanded video{width:100%;height:100%;object-fit:contain}
 .live-video-shell:fullscreen .live-custom-controls,.live-video-shell:-webkit-full-screen .live-custom-controls,.live-video-shell.is-live-expanded .live-custom-controls{padding:32px 20px 18px}
 @media(max-width:700px){.live-video-shell{max-height:58vh}.live-video-title{top:9px;max-width:calc(100% - 24px);font-size:12px;padding:6px 10px}.live-custom-controls{gap:8px;padding:20px 9px 9px}.live-control{width:34px;height:34px;font-size:18px}}
+
+.live-control svg{display:block;width:20px;height:20px}
+.live-icon-pause{display:none}
+.live-play-pause.is-playing .live-icon-play{display:none}
+.live-play-pause.is-playing .live-icon-pause{display:block}
