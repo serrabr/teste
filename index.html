@@ -137,7 +137,21 @@
   <div class="player-backdrop" id="player-modal" aria-hidden="true">
     <section class="player-panel" role="dialog" aria-modal="true" aria-label="Reprodutor">
       <div class="player-head"><span id="player-title">Reproduzindo</span><div class="player-actions"><button class="episode-nav" id="episode-previous" type="button" hidden disabled>‹ Anterior</button><button class="episode-nav" id="episode-next" type="button" hidden disabled>Próximo ›</button><button class="close-button" id="close-player" aria-label="Fechar">×</button></div></div>
-      <video id="video-player" controls playsinline crossorigin="anonymous" preload="metadata"></video>
+      <video id="video-player" playsinline crossorigin="anonymous" preload="metadata"></video>
+      <div class="custom-player-controls" id="custom-player-controls" aria-label="Controles de reprodução">
+        <div class="custom-player-main-controls">
+          <button class="custom-control-button primary" id="player-play-pause" type="button" aria-label="Reproduzir" title="Reproduzir">▶</button>
+          <button class="custom-control-button" id="player-seek-back" type="button" aria-label="Voltar 10 segundos" title="Voltar 10 segundos">↶ 10s</button>
+          <button class="custom-control-button" id="player-seek-forward" type="button" aria-label="Avançar 10 segundos" title="Avançar 10 segundos">10s ↷</button>
+          <div class="custom-player-timeline">
+            <span class="player-time" id="player-current-time">0:00</span>
+            <input id="player-progress" class="player-range player-progress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso do vídeo" disabled>
+            <span class="player-time" id="player-duration">0:00</span>
+          </div>
+          <button class="custom-control-button player-mute-button" id="player-mute" type="button" aria-label="Silenciar" title="Silenciar">🔊</button>
+          <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        </div>
+      </div>
       <div class="source-switcher" id="source-switcher" hidden><div class="source-status" id="source-status" aria-live="polite"></div><div class="source-navigation"><button class="episode-nav" id="source-previous" type="button" disabled>‹ Link anterior</button><strong id="source-position">Link 1 de 1</strong><button class="episode-nav" id="source-next" type="button" disabled>Próximo link ›</button></div></div>
       <div class="external-play-wrap" id="external-play-wrap" hidden><div class="external-play-info" id="external-play-note" hidden><span class="external-play-title">O player não conseguiu reproduzir este conteúdo internamente.</span><strong>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</strong></div><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button></div>
     </section>
