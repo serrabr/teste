@@ -1784,7 +1784,7 @@
           videoShell.webkitRequestFullscreen();
         }else{
           playerModal.classList.add("is-mobile-expanded");
-          revealControls(false);
+          revealControls(true);
         }
       }catch(error){
         console.warn("Fullscreen nativo indisponível; usando expansão do player.",error);
@@ -1813,7 +1813,7 @@
       fullscreenButton.addEventListener("click",toggleFullscreen);
       const onFullscreenChange=()=>{
         if(isFullscreen())revealControls(true);
-        else{playerModal.classList.remove("player-ui-hidden");clearControlsHide();}
+        else revealControls(false);
         updateViewModeButtons();
       };
       document.addEventListener("fullscreenchange",onFullscreenChange);
