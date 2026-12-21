@@ -1152,12 +1152,77 @@
     play(selected.url,selected.title,eps,index,sources.filter(source=>source.url!==selected.url),episodeProgressContext(item,{...episode,title:selected.title,url:selected.url}));
   }
   let episodeQueue=null,episodeIndex=-1;
+  let nextEpisodeTimer=null,nextEpisodeInterval=null,nextEpisodeRemaining=0;
+  const AUTO_NEXT_KEY="filmy.player.auto-next.v1";
+  let autoNextEnabled=true;
+  try{autoNextEnabled=localStorage.getItem(AUTO_NEXT_KEY)!=="false";}catch{}
+  const PLAYER_SPEED_KEY="filmy.player.speed.v1";
+  let playerPlaybackRate=1;
+  try{
+    const savedRate=Number(localStorage.getItem(PLAYER_SPEED_KEY));
+    if([0.5,0.75,1,1.25,1.5,1.75,2].includes(savedRate))playerPlaybackRate=savedRate;
+  }catch{}
+  function clearNextEpisodeCountdown(){
+    if(nextEpisodeTimer!==null){clearTimeout(nextEpisodeTimer);nextEpisodeTimer=null;}
+    if(nextEpisodeInterval!==null){clearInterval(nextEpisodeInterval);nextEpisodeInterval=null;}
+    nextEpisodeRemaining=0;
+    const overlay=$("#player-next-overlay");
+    if(overlay)overlay.hidden=true;
+  }
+  function renderPlayerEpisodePanel(){
+    const panel=$("#player-episode-panel"),toggle=$("#player-episodes-toggle");
+    const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
+    if(!panel||!toggle||!seasonSelect||!list)return;
+    const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
+    toggle.hidden=!enabled;
+    if(!enabled){panel.hidden=true;return;}
+    const seasons=[...new Set(episodeQueue.map(ep=>Number(ep.season)||1))].sort((a,b)=>a-b);
+    const current=episodeQueue[episodeIndex];
+    const selectedSeason=Number(seasonSelect.value)||Number(current?.season)||seasons[0];
+    seasonSelect.innerHTML=seasons.map(season=>'<option value="'+season+'">Temporada '+String(season).padStart(2,"0")+'</option>').join("");
+    seasonSelect.value=String(seasons.includes(selectedSeason)?selectedSeason:(current?.season||seasons[0]));
+    $("#player-episode-series-title").textContent=activeProgress?.seriesTitle||"Episódios";
+    const seasonEpisodes=episodeQueue.map((ep,index)=>({...ep,_index:index})).filter(ep=>(Number(ep.season)||1)===Number(seasonSelect.value));
+    list.innerHTML=seasonEpisodes.map(ep=>'<button type="button" class="player-episode-item'+(ep._index===episodeIndex?' active':'')+'" data-episode-index="'+ep._index+'"><span class="player-episode-item-number">E'+String(ep.number||ep._index+1).padStart(2,"0")+'</span><span class="player-episode-item-copy"><strong>'+esc(ep.title||("Episódio "+(ep._index+1)))+'</strong><small>'+(ep.alternatives?.length?ep.alternatives.length+" fontes disponíveis":"Episódio")+'</small></span><span class="player-episode-item-state">'+(ep._index===episodeIndex?"▶":"")+'</span></button>').join("");
+    list.querySelectorAll("[data-episode-index]").forEach(button=>button.addEventListener("click",()=>{
+      const index=Number(button.dataset.episodeIndex);
+      if(Number.isInteger(index)&&index!==episodeIndex)moveEpisode(index-episodeIndex);
+      panel.hidden=true;
+    }));
+    const previous=$("#player-panel-previous"),next=$("#player-panel-next");
+    if(previous)previous.disabled=episodeIndex<=0;
+    if(next)next.disabled=episodeIndex>=episodeQueue.length-1;
+    const autoToggle=$("#player-autonext-toggle");
+    if(autoToggle)autoToggle.checked=autoNextEnabled;
+    if(current)list.querySelector('.player-episode-item.active')?.scrollIntoView({block:"nearest"});
+  }
   function updateEpisodeControls(){
     const previous=$("#episode-previous"),next=$("#episode-next");
     const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
-    previous.hidden=!enabled;next.hidden=!enabled;
-    previous.disabled=!enabled||episodeIndex<=0;
-    next.disabled=!enabled||episodeIndex>=episodeQueue.length-1;
+    if(previous){previous.hidden=!enabled;previous.disabled=!enabled||episodeIndex<=0;}
+    if(next){next.hidden=!enabled;next.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
+    renderPlayerEpisodePanel();
+  }
+  function offerNextEpisode(){
+    if(!Array.isArray(episodeQueue)||episodeIndex<0||episodeIndex>=episodeQueue.length-1)return;
+    const nextEpisode=episodeQueue[episodeIndex+1];
+    const overlay=$("#player-next-overlay"),title=$("#player-next-title"),countdown=$("#player-next-countdown");
+    if(!overlay||!title||!countdown)return;
+    clearNextEpisodeCountdown();
+    title.textContent=nextEpisode.title||"Próximo episódio";
+    overlay.hidden=false;
+    if(!autoNextEnabled){countdown.textContent="A reprodução automática está desativada.";return;}
+    nextEpisodeRemaining=8;
+    const update=()=>{countdown.textContent="Começando em "+nextEpisodeRemaining+" segundos";};
+    update();
+    nextEpisodeInterval=setInterval(()=>{
+      nextEpisodeRemaining--;
+      update();
+      if(nextEpisodeRemaining<=0){
+        clearNextEpisodeCountdown();
+        moveEpisode(1);
+      }
+    },1000);
   }
   const DBONLINE_PLAYER_PROXY="https://dbonline-player.serrabrkalli.workers.dev";
   const ENCONTREAQUIX_PLAYER_PROXY="https://encontreaquix-player.serrabrkalli.workers.dev";
