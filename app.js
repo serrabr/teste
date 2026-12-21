@@ -938,7 +938,7 @@
     if(video){video.pause();video.removeAttribute("src");video.load();}
     if(liveHls){liveHls.destroy();liveHls=null;}
   }
-  function liveStatus(message){const el=$("#live-player-title");if(el)el.textContent=message;const overlay=$("#live-video-title");if(overlay)overlay.textContent=message;}
+  function liveStatus(message){const el=$("#live-player-title");if(el)el.textContent=message;}
   function liveTry(index,reset=false){
     if(!liveQueue.length)return;
     if(reset)liveAttempted.clear();
@@ -950,8 +950,6 @@
     liveIndex=index;
     const channel=liveQueue[index],video=$("#live-video"),token=++livePlaybackToken;
     let liveStarted=false;
-    video.controls=false;
-    const liveTitle=$("#live-video-title");if(liveTitle)liveTitle.textContent=channel.title;
     liveAttempted.add(index);state.liveUrl=channel.url;state.liveTitle=channel.title;
     stopLiveSource();
     liveStatus(channel.title+" — conectando…");
@@ -1003,7 +1001,7 @@
     const categories=[...new Set(state.live.map(x=>cleanCategory(x.group,false)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
-    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><div class="live-video-shell" id="live-video-shell"><video id="live-video" playsinline></video><div class="live-video-title" id="live-video-title">Escolha um canal para assistir</div><div class="live-custom-controls" id="live-custom-controls"><button type="button" id="live-play-pause" class="live-control live-play-pause" aria-label="Reproduzir" title="Reproduzir"><svg class="live-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="live-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor"/></svg></button><div class="live-volume-wrap"><button type="button" id="live-volume-toggle" class="live-control" aria-label="Volume" title="Volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="live-volume-popover" id="live-volume-popover" hidden><input id="live-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></div></div><button type="button" id="live-pip" class="live-control" aria-label="Picture-in-Picture" title="Picture-in-Picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor"/></svg></button><button type="button" id="live-fullscreen" class="live-control" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled aria-label="Canal anterior" title="Canal anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled aria-label="Próximo canal" title="Próximo canal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled aria-label="Canal anterior" title="Canal anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled aria-label="Próximo canal" title="Próximo canal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
     if(state.liveUrl&&state.liveTitle){
       const idx=state.live.findIndex(x=>x.url===state.liveUrl);
       if(idx>=0){liveQueue=state.live;liveTry(idx,true);}
@@ -1014,15 +1012,7 @@
     }));
     $("#live-previous").onclick=()=>liveMove(-1);
     $("#live-next").onclick=()=>liveMove(1);
-    const liveVideo=$("#live-video"),liveShell=$("#live-video-shell"),playToggle=$("#live-play-pause"),volumeToggle=$("#live-volume-toggle"),volumePopover=$("#live-volume-popover"),volumeRange=$("#live-volume");
-    playToggle.onclick=()=>{if(liveVideo.paused)liveVideo.play().catch(()=>{});else liveVideo.pause();};
-    liveVideo.onplay=()=>{playToggle.classList.add("is-playing");playToggle.setAttribute("aria-label","Pausar");playToggle.title="Pausar";};
-    liveVideo.onpause=()=>{playToggle.classList.remove("is-playing");playToggle.setAttribute("aria-label","Reproduzir");playToggle.title="Reproduzir";};
-    liveVideo.onclick=()=>{if(liveVideo.paused)liveVideo.play().catch(()=>{});else liveVideo.pause();};
-    volumeToggle.onclick=()=>{volumePopover.hidden=!volumePopover.hidden;};
-    volumeRange.oninput=()=>{liveVideo.volume=Number(volumeRange.value);liveVideo.muted=liveVideo.volume===0;};
-    $("#live-pip").onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(document.pictureInPictureEnabled&&liveVideo.requestPictureInPicture)await liveVideo.requestPictureInPicture();}catch(error){console.warn("Picture-in-Picture indisponível.",error);}};
-    $("#live-fullscreen").onclick=async()=>{try{if(document.fullscreenElement===liveShell||document.webkitFullscreenElement===liveShell){if(document.exitFullscreen)await document.exitFullscreen();else document.webkitExitFullscreen?.();}else if(liveShell.requestFullscreen)await liveShell.requestFullscreen();else if(liveShell.webkitRequestFullscreen)liveShell.webkitRequestFullscreen();else liveShell.classList.toggle("is-live-expanded");}catch(error){liveShell.classList.toggle("is-live-expanded");}};
+
   }
   function render(resetPage){
     if(resetPage)state.page=1;
@@ -1627,10 +1617,11 @@
     if(episodePanel)episodePanel.hidden=true;
     suppressResumeProgress=false;
     clearTimeout(sourceTimer);sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;sourceToken++;
-    if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
-    else{episodeQueue=null;episodeIndex=-1;}
-    $("#source-switcher").classList.toggle("episode-sources",Array.isArray(queue)&&index>=0);
-    activeProgress=progressContext?{...progressContext,url}:Array.isArray(queue)&&index>=0?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
+    const episodePlayback=Array.isArray(queue)&&index>=0&&(progressContext?.kind==="series"||progressContext?.kind==="novelas"||state.view==="series"||state.view==="novelas");
+    if(episodePlayback){episodeQueue=queue;episodeIndex=index;}
+    else{episodeQueue=null;episodeIndex=-1;queue=null;index=-1;}
+    $("#source-switcher").classList.toggle("episode-sources",episodePlayback);
+    activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
       const saved=readResumeProgress().find(item=>progressIdentity(item)===progressIdentity(activeProgress));
@@ -1649,7 +1640,7 @@
     if(Array.isArray(alternatives)&&alternatives.length){
       sourceAlternatives=[{title,url},...alternatives];
       renderSourceControls();tryMovieSource(0,false);
-    }else if(Array.isArray(queue)&&index>=0){
+    }else if(episodePlayback){
       renderSourceControls();sourceStatus("");
       playSingleEpisodeSource(url,queue,index);
     }else if(activeProgress?.kind==="movies"){
