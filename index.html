@@ -140,17 +140,23 @@
       <div class="player-video-shell" id="player-video-shell">
         <video id="video-player" playsinline crossorigin="anonymous" preload="metadata"></video>
         <div class="player-video-top-actions" id="player-video-top-actions" aria-label="Ações do vídeo">
-              <button class="custom-control-button player-episodes-toggle" id="player-episodes-toggle" type="button" aria-label="Episódios" title="Episódios" hidden>
-                <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              </button>
-              <button class="custom-control-button player-fullscreen-button" id="player-fullscreen" type="button" aria-label="Tela cheia" title="Tela cheia" hidden>
-                <svg class="player-icon icon-fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <svg class="player-icon icon-fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 3v4a2 2 0 0 1-2 2H3M21 9h-4a2 2 0 0 1-2-2V3M15 21v-4a2 2 0 0 1 2-2h4M3 15h4a2 2 0 0 1 2 2v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
+          <button class="custom-control-button player-episode-skip" id="player-episode-previous" type="button" aria-label="Episódio anterior" title="Episódio anterior" hidden>
+            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 7.5 12l7 6.5M5 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="custom-control-button player-episodes-toggle" id="player-episodes-toggle" type="button" aria-label="Selecionar episódios" title="Selecionar episódios" hidden>
+            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button class="custom-control-button player-episode-skip" id="player-episode-next" type="button" aria-label="Próximo episódio" title="Próximo episódio" hidden>
+            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 7 6.5-7 6.5M19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="custom-control-button player-fullscreen-button" id="player-fullscreen" type="button" aria-label="Tela cheia" title="Tela cheia" hidden>
+            <svg class="player-icon icon-fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="player-icon icon-fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3v4a2 2 0 0 1-2 2H3M21 9h-4a2 2 0 0 1-2-2V3M15 21v-4a2 2 0 0 1 2-2h4M3 15h4a2 2 0 0 1 2 2v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
         <section class="player-episode-panel" id="player-episode-panel" aria-label="Navegação de episódios" hidden>
           <div class="player-episode-panel-head">
@@ -213,11 +219,11 @@
                   </svg>
                 </button>
                 <div class="player-volume-popover" id="player-volume-popover" role="group" aria-label="Ajustar volume" hidden>
-                  <button class="player-volume-mute-action" id="player-volume-mute" type="button">Silenciar</button>
-                      </div>
+                  <button class="player-volume-mute-action" id="player-volume-mute" type="button" aria-label="Silenciar">Silenciar</button>
+                  <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+                </div>
               </div>
             </div>
-            <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
             <div class="player-quality-wrap" id="player-quality-wrap" hidden>
               <button class="player-quality-button" id="player-quality-toggle" type="button" aria-label="Qualidade do vídeo" title="Qualidade do vídeo" aria-haspopup="menu" aria-expanded="false">
                 <span class="player-quality-label" id="player-quality-label">AUTO</span>
