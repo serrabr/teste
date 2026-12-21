@@ -1862,6 +1862,13 @@
       $("#player-autonext-toggle").addEventListener("change",event=>{
         autoNextEnabled=event.target.checked;
         try{localStorage.setItem(AUTO_NEXT_KEY,String(autoNextEnabled));}catch{}
+        if(!autoNextEnabled&&nextEpisodeInterval!==null){
+          clearInterval(nextEpisodeInterval);nextEpisodeInterval=null;nextEpisodeRemaining=0;
+          const countdown=$("#player-next-countdown");
+          if(countdown)countdown.textContent="A reprodução automática está desativada.";
+        }else if(autoNextEnabled&&$("#video-player").ended){
+          offerNextEpisode();
+        }
       });
     }
     $("#player-next-play").addEventListener("click",()=>{
