@@ -1671,6 +1671,9 @@
     const duration=$("#player-duration");
     const muteButton=$("#player-mute");
     const volume=$("#player-volume");
+    const volumePopover=$("#player-volume-popover");
+    const volumeMuteAction=$("#player-volume-mute");
+    const volumeWrap=$("#player-volume-wrap");
     const qualityToggle=$("#player-quality-toggle");
     const qualityMenu=$("#player-quality-menu");
     const speedToggle=$("#player-speed-toggle");
@@ -1704,7 +1707,7 @@
         controlsHideTimer=setTimeout(()=>{
           controlsHideTimer=null;
           if(video.paused||video.ended)return;
-          if((qualityMenu&&!qualityMenu.hidden)||(speedMenu&&!speedMenu.hidden)||(episodePanel&&!episodePanel.hidden))return;
+          if((qualityMenu&&!qualityMenu.hidden)||(speedMenu&&!speedMenu.hidden)||(episodePanel&&!episodePanel.hidden)||(volumePopover&&!volumePopover.hidden))return;
           if(isFullscreen())playerModal.classList.add("player-ui-hidden");
           else videoShell.classList.add("controls-hidden");
         },2800);
@@ -1752,9 +1755,22 @@
       playButton.title=video.paused?"Reproduzir":"Pausar";
       const muted=video.muted||video.volume===0;
       muteButton.classList.toggle("is-muted",muted);
-      muteButton.setAttribute("aria-label",muted?"Ativar som":"Silenciar");
-      muteButton.title=muted?"Ativar som":"Silenciar";
+      muteButton.setAttribute("aria-label","Opções de volume");
+      muteButton.title="Opções de volume";
+      if(volumeMuteAction)volumeMuteAction.textContent=muted?"Ativar som":"Silenciar";
       if(document.activeElement!==volume)volume.value=String(video.muted?0:video.volume);
+    };
+    const closeVolumePopover=()=>{
+      if(volumePopover)volumePopover.hidden=true;
+      if(muteButton)muteButton.setAttribute("aria-expanded","false");
+    };
+    const openVolumePopover=()=>{
+      if(!volumePopover||!muteButton)return;
+      const opening=volumePopover.hidden;
+      volumePopover.hidden=!opening;
+      muteButton.setAttribute("aria-expanded",String(opening));
+      if(opening)revealControls(false);
+      else revealControls(true);
     };
     const seekBy=seconds=>{
       if(!Number.isFinite(video.duration)||video.duration<=0)return;
@@ -1786,12 +1802,19 @@
       seeking=false;
       updateControls();
     });
-    muteButton.addEventListener("click",()=>{
-      if(video.muted||video.volume===0){
-        video.muted=false;
-        if(video.volume===0)video.volume=Number(volume.value)>0?Number(volume.value):1;
-      }else video.muted=true;
-      updateControls();
+    muteButton.addEventListener("click",openVolumePopover);
+    if(volumeMuteAction){
+      volumeMuteAction.addEventListener("click",()=>{
+        if(video.muted||video.volume===0){
+          video.muted=false;
+          if(video.volume===0)video.volume=Number(volume.value)>0?Number(volume.value):1;
+        }else video.muted=true;
+        updateControls();
+      });
+    }
+    document.addEventListener("pointerdown",event=>{
+      if(!volumePopover||volumePopover.hidden||volumeWrap?.contains(event.target))return;
+      closeVolumePopover();
     });
     volume.addEventListener("input",()=>{
       const next=Math.max(0,Math.min(1,Number(volume.value)));
@@ -1827,6 +1850,7 @@
       renderSpeedMenu();
       speedToggle.addEventListener("click",()=>{
         const opening=speedMenu.hidden;
+        closeVolumePopover();
         closePlayerQualityMenu();
         if(episodePanel)episodePanel.hidden=true;
         speedMenu.hidden=!opening;
@@ -1848,6 +1872,7 @@
         if(!Array.isArray(episodeQueue)||!episodeQueue.length)return;
         const opening=episodePanel.hidden;
         episodePanel.hidden=!opening;
+        closeVolumePopover();
         closePlayerQualityMenu();
         closeSpeedMenu();
         if(opening){renderPlayerEpisodePanel();revealControls(false);}
@@ -1879,6 +1904,7 @@
       qualityToggle.addEventListener("click",()=>{
         if(qualityToggle.hidden)return;
         const opening=qualityMenu.hidden;
+        closeVolumePopover();
         closeSpeedMenu();
         if(episodePanel)episodePanel.hidden=true;
         qualityMenu.hidden=!opening;
