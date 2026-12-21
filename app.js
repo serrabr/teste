@@ -1601,6 +1601,10 @@
 
     video.controls=false;
     if(!videoShell)return;
+    const playerModal=$("#player-modal");
+    const isNativeFullscreen=()=>document.fullscreenElement===videoShell||
+      document.webkitFullscreenElement===videoShell;
+    const isFullscreen=()=>isNativeFullscreen()||playerModal.classList.contains("is-mobile-expanded");
     let controlsHideTimer=null;
     const clearControlsHide=()=>{
       if(controlsHideTimer!==null){
@@ -1610,17 +1614,33 @@
     };
     const revealControls=(autoHide=false)=>{
       videoShell.classList.remove("controls-hidden");
+      playerModal.classList.remove("player-ui-hidden");
       clearControlsHide();
       if(autoHide&&!video.paused&&!video.ended){
         controlsHideTimer=setTimeout(()=>{
           controlsHideTimer=null;
-          if(!video.paused&&!video.ended)videoShell.classList.add("controls-hidden");
-        },2600);
+          if(video.paused||video.ended)return;
+          if(qualityMenu&&!qualityMenu.hidden)return;
+          if(isFullscreen())playerModal.classList.add("player-ui-hidden");
+          else videoShell.classList.add("controls-hidden");
+        },2800);
       }
     };
     videoShell.addEventListener("pointermove",()=>revealControls(true),{passive:true});
     videoShell.addEventListener("pointerdown",()=>revealControls(false),{passive:true});
     videoShell.addEventListener("focusin",()=>revealControls(false));
+    playerModal.addEventListener("pointermove",()=>{
+      if(isFullscreen())revealControls(true);
+    },{passive:true});
+    playerModal.addEventListener("pointerdown",()=>{
+      if(isFullscreen())revealControls(true);
+    },{passive:true});
+    playerModal.addEventListener("touchstart",()=>{
+      if(isFullscreen())revealControls(true);
+    },{passive:true});
+    playerModal.addEventListener("touchmove",()=>{
+      if(isFullscreen())revealControls(true);
+    },{passive:true});
     video.addEventListener("play",()=>revealControls(true));
     video.addEventListener("pause",()=>revealControls(false));
     video.addEventListener("ended",()=>revealControls(false));
@@ -1717,12 +1737,8 @@
       video.addEventListener(eventName,updateControls);
     });
 
-    const playerModal=$("#player-modal");
     const isIOSDevice=()=>/(iPad|iPhone|iPod)/i.test(navigator.userAgent)||
       (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-    const isNativeFullscreen=()=>document.fullscreenElement===videoShell||
-      document.webkitFullscreenElement===videoShell;
-    const isFullscreen=()=>isNativeFullscreen()||playerModal.classList.contains("is-mobile-expanded");
     // O modo expandido por CSS também garante tela cheia quando a API nativa não existe.
     const supportsFullscreen=()=>Boolean(videoShell);
     const supportsPictureInPicture=()=>Boolean(
@@ -1752,6 +1768,7 @@
       try{
         if(playerModal.classList.contains("is-mobile-expanded")){
           playerModal.classList.remove("is-mobile-expanded");
+          playerModal.classList.remove("player-ui-hidden");
           revealControls(false);
         }else if(isNativeFullscreen()){
           if(document.fullscreenElement===videoShell&&document.exitFullscreen)await document.exitFullscreen();
@@ -1760,7 +1777,7 @@
           // No iPhone, não usar o fullscreen nativo do elemento <video>:
           // ele substitui a camada HTML e oculta os controles personalizados.
           playerModal.classList.add("is-mobile-expanded");
-          revealControls(false);
+          revealControls(true);
         }else if(videoShell.requestFullscreen){
           await videoShell.requestFullscreen();
         }else if(videoShell.webkitRequestFullscreen){
@@ -1772,7 +1789,7 @@
       }catch(error){
         console.warn("Fullscreen nativo indisponível; usando expansão do player.",error);
         playerModal.classList.add("is-mobile-expanded");
-        revealControls(false);
+        revealControls(true);
       }
       updateViewModeButtons();
     };
@@ -1794,8 +1811,13 @@
     };
     if(fullscreenButton){
       fullscreenButton.addEventListener("click",toggleFullscreen);
-      document.addEventListener("fullscreenchange",updateViewModeButtons);
-      document.addEventListener("webkitfullscreenchange",updateViewModeButtons);
+      const onFullscreenChange=()=>{
+        if(isFullscreen())revealControls(true);
+        else{playerModal.classList.remove("player-ui-hidden");clearControlsHide();}
+        updateViewModeButtons();
+      };
+      document.addEventListener("fullscreenchange",onFullscreenChange);
+      document.addEventListener("webkitfullscreenchange",onFullscreenChange);
     }
     if(pipButton){
       pipButton.addEventListener("click",togglePictureInPicture);
