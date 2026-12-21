@@ -1477,3 +1477,28 @@
     padding:18px 10px calc(14px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* FILMY — ocultar toda a interface do player em fullscreen após inatividade */
+#player-modal.player-ui-hidden .player-head,
+#player-modal.player-ui-hidden .player-video-shell .custom-player-controls,
+#player-modal.player-ui-hidden .source-switcher,
+#player-modal.player-ui-hidden .external-play-wrap{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transition:opacity .24s ease,visibility .24s ease!important;
+}
+#player-modal.player-ui-hidden .player-head{
+  transform:translateY(-8px);
+}
+#player-modal.player-ui-hidden .player-video-shell .custom-player-controls{
+  transform:translateY(10px)!important;
+}
+/* Evita que a regra antiga do fullscreen iOS force os controles a permanecerem visíveis. */
+#player-modal.is-mobile-expanded.player-ui-hidden .player-video-shell.controls-hidden .custom-player-controls:not(:focus-within){
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transform:translateY(10px)!important;
+}
