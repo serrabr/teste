@@ -1871,3 +1871,50 @@
     left:auto;right:11px;justify-content:flex-end;
   }
 }
+
+
+/* FILMY — nome do episódio sobre o vídeo, no canto superior esquerdo */
+.player-video-shell .player-video-top-title{
+  position:absolute;z-index:7;
+  top:12px;left:14px;
+  display:block;width:max-content;
+  max-width:min(58%,520px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:7px 11px;border:1px solid rgba(255,255,255,.14);
+  border-radius:7px;background:rgba(10,10,10,.58);
+  color:#fff;font:700 13px 'DM Sans',sans-serif;
+  line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.8);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  pointer-events:none;
+}
+.player-video-shell .player-video-top-title[hidden]{display:none!important}
+#player-modal.player-ui-hidden .player-video-shell .player-video-top-title{
+  opacity:0!important;visibility:hidden!important;
+}
+@media(max-width:700px){
+  .player-video-shell .player-video-top-title{
+    top:calc(env(safe-area-inset-top,0px) + 9px);
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    max-width:calc(100% - 20px);
+    padding:6px 9px;border-radius:6px;
+    font-size:11px;
+  }
+  /* O seletor fica logo abaixo do nome, sem disputar o mesmo espaço. */
+  .player-video-shell .player-video-top-actions{
+    top:calc(env(safe-area-inset-top,0px) + 48px)!important;
+    left:calc(env(safe-area-inset-left,0px) + 10px)!important;
+    right:auto!important;
+  }
+}
+@media(pointer:coarse) and (orientation:landscape){
+  .player-video-shell .player-video-top-title{
+    top:calc(env(safe-area-inset-top,0px) + 9px);
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    max-width:min(58vw,520px);
+  }
+  .player-video-shell .player-video-top-actions{
+    top:calc(env(safe-area-inset-top,0px) + 48px)!important;
+    left:calc(env(safe-area-inset-left,0px) + 10px)!important;
+    right:auto!important;
+  }
+}
