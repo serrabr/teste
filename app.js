@@ -1562,7 +1562,13 @@
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
-    modal.classList.remove("is-mobile-expanded");
+    modal.classList.remove("is-mobile-expanded","player-ui-hidden","player-touch-locked");
+    const screenLockButton=$("#player-screen-lock");
+    if(screenLockButton){
+      screenLockButton.setAttribute("aria-pressed","false");
+      screenLockButton.setAttribute("aria-label","Bloquear tela");
+      screenLockButton.title="Bloquear tela";
+    }
     if(document.fullscreenElement===shell&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
     else if(document.webkitFullscreenElement===shell)document.webkitExitFullscreen?.();
     if(fullscreenButton){
