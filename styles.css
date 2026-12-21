@@ -1941,3 +1941,21 @@
     text-align:center;
   }
 }
+
+/* FILMY — filtros ocultos em telas mobile */
+@media(max-width:700px){.content-area .section-heading .view-tools{display:none!important}}
+/* FILMY — controles próprios para TV ao vivo */
+.live-video-shell{position:relative;width:100%;aspect-ratio:16/9;max-height:70vh;overflow:hidden;border-radius:7px;background:#000;isolation:isolate}
+.live-video-shell video{display:block;width:100%;height:100%;object-fit:contain;background:#000;cursor:pointer}
+.live-video-title{position:absolute;z-index:2;top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 14px;border:1px solid #ffffff24;border-radius:8px;background:#090909a8;color:#fff;font:700 14px 'DM Sans',sans-serif;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.live-custom-controls{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:28px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.86))}
+.live-control{display:inline-flex;align-items:center;justify-content:center;width:38px;height:36px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.live-control:hover{background:#ffffff20}
+.live-icon-pause{display:none}.live-play-pause.is-playing .live-icon-play{display:none}.live-play-pause.is-playing .live-icon-pause{display:inline}
+.live-volume-wrap{position:relative}
+.live-volume-popover{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:12px;border:1px solid #ffffff24;border-radius:9px;background:#171313}
+.live-volume-popover input{width:110px;accent-color:#e9b84b}.live-volume-popover[hidden]{display:none!important}
+.live-video-shell:fullscreen,.live-video-shell:-webkit-full-screen,.live-video-shell.is-live-expanded{width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;background:#000}
+.live-video-shell:fullscreen video,.live-video-shell:-webkit-full-screen video,.live-video-shell.is-live-expanded video{width:100%;height:100%;object-fit:contain}
+.live-video-shell:fullscreen .live-custom-controls,.live-video-shell:-webkit-full-screen .live-custom-controls,.live-video-shell.is-live-expanded .live-custom-controls{padding:32px 20px 18px}
+@media(max-width:700px){.live-video-shell{max-height:58vh}.live-video-title{top:9px;max-width:calc(100% - 24px);font-size:12px;padding:6px 10px}.live-custom-controls{gap:8px;padding:20px 9px 9px}.live-control{width:34px;height:34px;font-size:18px}}
