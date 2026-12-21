@@ -1575,6 +1575,9 @@
     });
   }
   function play(url,title,queue=null,index=-1,alternatives=null,progressContext=null){
+    clearNextEpisodeCountdown();
+    const episodePanel=$("#player-episode-panel");
+    if(episodePanel)episodePanel.hidden=true;
     suppressResumeProgress=false;
     clearTimeout(sourceTimer);sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;sourceToken++;
     if(Array.isArray(queue)&&index>=0){episodeQueue=queue;episodeIndex=index;}
@@ -1588,7 +1591,10 @@
     };
     video.ontimeupdate=()=>saveResumeProgress(false);
     video.onpause=()=>saveResumeProgress(true);
-    video.onended=()=>removeResumeProgress(activeProgress);
+    video.onended=()=>{
+      removeResumeProgress(activeProgress);
+      offerNextEpisode();
+    };
     $("#detail-modal").classList.remove("open");$("#player-title").textContent=title||"Reproduzindo";
     updateEpisodeControls();
     $("#player-modal").classList.add("open");$("#player-modal").setAttribute("aria-hidden","false");
@@ -1610,13 +1616,16 @@
   }
   function moveEpisode(step){
     if(!episodeQueue)return;
-    const nextIndex=episodeIndex+step;
-    if(nextIndex<0||nextIndex>=episodeQueue.length)return;
+    const nextIndex=step===1||step===-1?episodeIndex+step:Number(step);
+    if(!Number.isInteger(nextIndex)||nextIndex<0||nextIndex>=episodeQueue.length)return;
+    clearNextEpisodeCountdown();
     suppressResumeProgress=false;
     const episode=episodeQueue[nextIndex];
     episodeIndex=nextIndex;
     if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey};}
     $("#player-title").textContent=episode.title;
+    const episodePanel=$("#player-episode-panel");
+    if(episodePanel&&!episodePanel.hidden)renderPlayerEpisodePanel();
     updateEpisodeControls();
     sourceAlternatives=[{title:episode.title,url:episode.url},...(episode.alternatives||[])];
     sourceAttempted.clear();sourceIndex=-1;
@@ -1627,7 +1636,10 @@
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
+    clearNextEpisodeCountdown();
     modal.classList.remove("is-mobile-expanded","player-ui-hidden");
+    const episodePanel=$("#player-episode-panel");
+    if(episodePanel)episodePanel.hidden=true;
     if(document.fullscreenElement===shell&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
     else if(document.webkitFullscreenElement===shell)document.webkitExitFullscreen?.();
     if(fullscreenButton){
