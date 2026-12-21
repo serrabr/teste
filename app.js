@@ -1562,13 +1562,7 @@
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
-    modal.classList.remove("is-mobile-expanded","player-ui-hidden","player-touch-locked");
-    const screenLockButton=$("#player-screen-lock");
-    if(screenLockButton){
-      screenLockButton.setAttribute("aria-pressed","false");
-      screenLockButton.setAttribute("aria-label","Bloquear tela");
-      screenLockButton.title="Bloquear tela";
-    }
+    modal.classList.remove("is-mobile-expanded","player-ui-hidden");
     if(document.fullscreenElement===shell&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
     else if(document.webkitFullscreenElement===shell)document.webkitExitFullscreen?.();
     if(fullscreenButton){
@@ -1603,7 +1597,6 @@
     const pipButton=$("#player-pip");
     const fullscreenButton=$("#player-fullscreen");
     const videoShell=$("#player-video-shell");
-    const screenLockButton=$("#player-screen-lock");
     if(!video||!playButton||!progress||!currentTime||!duration||!muteButton||!volume)return;
 
     video.controls=false;
@@ -1746,49 +1739,6 @@
 
     const isIOSDevice=()=>/(iPad|iPhone|iPod)/i.test(navigator.userAgent)||
       (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-    const isMobilePlayer=()=>Boolean(
-      (window.matchMedia&&window.matchMedia("(pointer: coarse)").matches)||
-      (navigator.maxTouchPoints>0&&window.matchMedia&&window.matchMedia("(max-width: 900px)").matches)||
-      isIOSDevice()
-    );
-    const setScreenLocked=locked=>{
-      playerModal.classList.toggle("player-touch-locked",locked);
-      if(screenLockButton){
-        screenLockButton.setAttribute("aria-pressed",String(locked));
-        screenLockButton.setAttribute("aria-label",locked?"Desbloquear tela":"Bloquear tela");
-        screenLockButton.title=locked?"Desbloquear tela":"Bloquear tela";
-      }
-      if(locked){
-        clearControlsHide();
-        playerModal.classList.add("player-ui-hidden");
-        videoShell.classList.add("controls-hidden");
-      }else{
-        playerModal.classList.remove("player-ui-hidden");
-        if(isFullscreen())revealControls(true);
-        else revealControls(false);
-      }
-    };
-    if(screenLockButton){
-      screenLockButton.hidden=!isMobilePlayer();
-      screenLockButton.addEventListener("click",()=>{
-        if(!isFullscreen())return;
-        setScreenLocked(!playerModal.classList.contains("player-touch-locked"));
-      });
-      ["pointerdown","touchstart","click"].forEach(eventName=>{
-        playerModal.addEventListener(eventName,event=>{
-          if(!playerModal.classList.contains("player-touch-locked"))return;
-          if(screenLockButton.contains(event.target))return;
-          event.preventDefault();
-          event.stopPropagation();
-          if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-        },{capture:true,passive:false});
-      });
-      playerModal.addEventListener("contextmenu",event=>{
-        if(!playerModal.classList.contains("player-touch-locked"))return;
-        event.preventDefault();
-        event.stopPropagation();
-      },true);
-    }
     // O modo expandido por CSS também garante tela cheia quando a API nativa não existe.
     const supportsFullscreen=()=>Boolean(videoShell);
     const supportsPictureInPicture=()=>Boolean(
@@ -1817,7 +1767,6 @@
     const toggleFullscreen=async()=>{
       try{
         if(playerModal.classList.contains("is-mobile-expanded")){
-          setScreenLocked(false);
           playerModal.classList.remove("is-mobile-expanded");
           playerModal.classList.remove("player-ui-hidden");
           revealControls(false);
