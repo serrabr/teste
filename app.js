@@ -245,6 +245,31 @@
   let seriesHeroTitles=[];
   let novelHeroTitles=[];
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  function titleEditDistance(a,b){
+    if(Math.abs(a.length-b.length)>2)return 3;
+    let prev=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){
+      const row=[i];let min=i;
+      for(let j=1;j<=b.length;j++){
+        row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+        min=Math.min(min,row[j]);
+      }
+      if(min>2)return 3;
+      prev=row;
+    }
+    return prev[b.length];
+  }
+  function titleMatchesSearch(title,query){
+    const q=norm(query),name=norm(title);
+    if(!q)return true;
+    if(name.includes(q))return true;
+    const queryWords=q.split(" ").filter(Boolean),titleWords=name.split(" ").filter(Boolean);
+    if(!queryWords.length||!titleWords.length)return false;
+    return queryWords.every(word=>{
+      const limit=word.length>=8?2:1;
+      return titleWords.some(candidate=>candidate===word||candidate.startsWith(word)||titleEditDistance(word,candidate)<=limit);
+    });
+  }
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
   const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
@@ -997,7 +1022,7 @@
     let items=sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
-    if(state.query){const q=norm(state.query);items=items.filter(x=>{const signature=x.title+" "+(metadata(x,isSeries).synopsis||"");if(x._searchSignature!==signature){x._searchSignature=signature;x._searchText=norm(signature);}return x._searchText.includes(q);});}
+    if(state.query){items=items.filter(x=>titleMatchesSearch(x.title,state.query));}
     if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
     if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
@@ -1087,19 +1112,23 @@
   function movieProgressContext(item,url){return {kind:"movies",title:item.title,url,logo:poster(item),year:yearOf(item,false),seriesKey:"",season:0,episode:0};}
   function episodeProgressContext(series,ep){return {kind:state.view==="novelas"?"novelas":"series",title:ep.title,seriesTitle:series.title,seriesKey:norm(series.title),url:ep.url,logo:poster(series),season:ep.season,episode:ep.number};}
   function progressIdentity(item){return item.kind==="movies"?"movies|"+item.url:item.kind+"|"+item.seriesKey+"|"+item.season+"|"+item.episode;}
+  function sameResumeGroup(a,b){
+    if(!a||!b||a.kind!==b.kind)return false;
+    if(a.kind==="movies")return a.url===b.url;
+    return !!a.seriesKey&&a.seriesKey===b.seriesKey;
+  }
   function saveResumeProgress(force=false){
     const video=$("#video-player"),active=activeProgress;
     if(!active||suppressResumeProgress||!Number.isFinite(video.currentTime)||video.currentTime<3)return;
     const now=Date.now();if(!force&&now-(active.lastSaved||0)<6000)return;active.lastSaved=now;
-    const identity=progressIdentity(active),items=readResumeProgress().filter(item=>progressIdentity(item)!==identity);
+    const items=readResumeProgress().filter(item=>!sameResumeGroup(item,active));
     if(Number.isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration-20)writeResumeProgress(items);
     else{items.unshift({...active,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now});writeResumeProgress(items);}
     renderContinueWatching();
   }
   function removeResumeProgress(active){
     if(!active)return;
-    const identity=progressIdentity(active);
-    writeResumeProgress(readResumeProgress().filter(item=>progressIdentity(item)!==identity));
+    writeResumeProgress(readResumeProgress().filter(item=>!sameResumeGroup(item,active)));
     renderContinueWatching();
   }
   function clearResumeHistory(){
@@ -1629,6 +1658,10 @@
     clearNextEpisodeCountdown();
     suppressResumeProgress=false;
     const episode=episodeQueue[nextIndex];
+    if(activeProgress&&activeProgress.kind!=="movies"){
+      writeResumeProgress(readResumeProgress().filter(item=>!sameResumeGroup(item,activeProgress)));
+      renderContinueWatching();
+    }
     episodeIndex=nextIndex;
     if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey,lastSaved:0};}
     $("#player-title").textContent=episode.title;
