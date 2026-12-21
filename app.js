@@ -1174,10 +1174,10 @@
     const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
     if(!panel||!toggle||!seasonSelect||!list)return;
     const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
-    const topPrevious=$("#player-episode-previous"),topNext=$("#player-episode-next");
+    const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
     toggle.hidden=!enabled;
-    if(topPrevious){topPrevious.hidden=!enabled;topPrevious.disabled=!enabled||episodeIndex<=0;}
-    if(topNext){topNext.hidden=!enabled;topNext.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
+    if(bottomPrevious){bottomPrevious.hidden=!enabled;bottomPrevious.disabled=!enabled||episodeIndex<=0;}
+    if(bottomNext){bottomNext.hidden=!enabled;bottomNext.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
     if(!enabled){panel.hidden=true;return;}
     const seasons=[...new Set(episodeQueue.map(ep=>Number(ep.season)||1))].sort((a,b)=>a-b);
     const current=episodeQueue[episodeIndex];
