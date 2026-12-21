@@ -1625,6 +1625,8 @@
     if(activeProgress){const kind=activeProgress.kind,seriesTitle=activeProgress.seriesTitle;activeProgress={...activeProgress,title:episode.title,url:episode.url,season:episode.season,episode:episode.number,kind,seriesTitle,seriesKey:activeProgress.seriesKey,lastSaved:0};}
     $("#player-title").textContent=episode.title;
     const episodePanel=$("#player-episode-panel");
+    const episodeSeason=$("#player-episode-season");
+    if(episodeSeason)episodeSeason.value=String(Number(episode.season)||1);
     if(episodePanel&&!episodePanel.hidden)renderPlayerEpisodePanel();
     updateEpisodeControls();
     sourceAlternatives=[{title:episode.title,url:episode.url},...(episode.alternatives||[])];
@@ -1870,6 +1872,8 @@
       qualityToggle.addEventListener("click",()=>{
         if(qualityToggle.hidden)return;
         const opening=qualityMenu.hidden;
+        closeSpeedMenu();
+        if(episodePanel)episodePanel.hidden=true;
         qualityMenu.hidden=!opening;
         qualityToggle.setAttribute("aria-expanded",String(opening));
         if(opening){
