@@ -160,6 +160,11 @@
             <button type="button" id="player-panel-next" class="episode-nav">Próximo ›</button>
           </div>
         </section>
+        <section class="movie-source-panel" id="movie-source-panel" role="dialog" aria-label="Fontes de reprodução" hidden>
+          <div class="movie-source-panel-head"><div><span class="movie-source-panel-kicker">FILMY</span><strong>Fontes de reprodução</strong></div><button type="button" class="movie-source-panel-close" id="movie-source-close" aria-label="Fechar fontes">×</button></div>
+          <div class="movie-source-list" id="movie-source-list"></div>
+          <div class="movie-source-panel-footer"><span id="movie-source-status" role="status" aria-live="polite"></span><button type="button" id="movie-source-report">Informar conteúdo incorreto</button></div>
+        </section>
         <section class="player-next-overlay" id="player-next-overlay" aria-live="polite" hidden>
           <div class="player-next-copy"><span>PRÓXIMO EPISÓDIO</span><strong id="player-next-title">Episódio seguinte</strong><small id="player-next-countdown"></small></div>
           <div class="player-next-actions">
@@ -209,6 +214,9 @@
                   <input id="player-volume" class="player-range player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
                 </div>
               </div>
+              <button class="custom-control-button player-sources-toggle" id="player-sources-toggle" type="button" aria-label="Fontes de reprodução" title="Fontes de reprodução" aria-haspopup="dialog" aria-expanded="false" hidden>
+                <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z M4 12l8 4 8-4 M4 17l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
 <button class="custom-control-button player-episode-skip" id="player-episode-previous" type="button" aria-label="Episódio anterior" title="Episódio anterior" hidden>
             <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8v16Z" fill="currentColor" stroke="none"/><path d="M5 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
