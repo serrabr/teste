@@ -2014,3 +2014,40 @@
   .movie-source-panel{left:5px;right:5px;bottom:44px;padding:8px;max-height:min(60%,330px);}
   .movie-source-option{min-height:43px;padding:6px 7px;}
 }
+
+
+/* FILMY — reduzir ainda mais o seletor de fontes e aproximar o formato de um cartão */
+.movie-source-panel{
+  width:min(280px,calc(100% - 24px));
+  max-height:min(62%,400px);
+  padding:11px;
+  border-radius:18px;
+  right:clamp(12px,4%,54px);
+}
+.movie-source-panel-head{margin-bottom:8px;}
+.movie-source-option{min-height:48px;padding:7px 9px;border-radius:11px;}
+.movie-source-panel-footer{gap:6px;margin-top:8px;padding-top:8px;}
+@media(max-width:600px){
+  .movie-source-panel{
+    top:auto;left:50%;right:auto;bottom:58px;
+    transform:translateX(-50%);
+    width:min(65vw,280px);
+    max-height:min(52%,310px);
+    padding:9px;
+    border-radius:18px;
+  }
+  .movie-source-panel-head{margin-bottom:7px;}
+  .movie-source-panel-head strong{font-size:13px;}
+  .movie-source-panel-close{width:26px;height:26px;}
+  .movie-source-list{gap:5px;}
+  .movie-source-option{min-height:43px;padding:6px 8px;border-radius:10px;}
+  .movie-source-option-copy strong{font-size:10px;}
+  .movie-source-option-copy small{font-size:9px;}
+  .movie-source-option-state{font-size:8px;}
+  .movie-source-panel-footer{gap:5px;margin-top:6px;padding-top:6px;}
+  .movie-source-panel-footer span,.movie-source-panel-footer button{font-size:9px;}
+}
+@media(max-width:380px){
+  .movie-source-panel{width:min(65vw,250px);bottom:54px;max-height:min(50%,285px);padding:8px;}
+  .movie-source-option{min-height:40px;padding:5px 7px;}
+}
