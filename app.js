@@ -1443,7 +1443,30 @@
     },[]);
   }
   function sourceStatus(message){
-    const el=$("#source-status");if(el)el.textContent=message||"";
+    const target=activeProgress?.kind==="movies"?$("#movie-source-status"):$("#source-status");
+    if(target)target.textContent=message||"";
+  }
+  function renderMovieSourcePanel(){
+    const panel=$("#movie-source-panel"),list=$("#movie-source-list"),button=$("#player-sources-toggle");
+    if(!panel||!list||!button)return;
+    const total=sourceAlternatives.length,isMovie=activeProgress?.kind==="movies";
+    button.hidden=!isMovie||total<2;
+    if(!isMovie||total<2){panel.hidden=true;return;}
+    list.innerHTML=sourceAlternatives.map((item,index)=>{
+      const active=index===sourceIndex,label=index===0?"Fonte principal":"Alternativa "+index;
+      return '<button type="button" class="movie-source-option'+(active?' active':'')+'" data-source-index="'+index+'"'+(active?' aria-current="true"':'')+'><span class="movie-source-option-copy"><strong>'+label+'</strong><small>'+esc(item.title||"Versão disponível")+'</small></span><span class="movie-source-option-state">'+(active?'<span class="movie-source-active-dot"></span>Reproduzindo':'Escolher')+'</span></button>';
+    }).join("");
+    list.querySelectorAll("[data-source-index]").forEach(option=>option.addEventListener("click",()=>{
+      const index=Number(option.dataset.sourceIndex);
+      if(Number.isInteger(index)&&index!==sourceIndex){sourceAttempted.clear();tryMovieSource(index,false);}
+    }));
+  }
+  function toggleMovieSourcePanel(force){
+    const panel=$("#movie-source-panel"),button=$("#player-sources-toggle");
+    if(!panel||!button||button.hidden)return;
+    panel.hidden=typeof force==="boolean"?!force:!panel.hidden;
+    button.setAttribute("aria-expanded",String(!panel.hidden));
+    if(!panel.hidden)renderMovieSourcePanel();
   }
   function hideExternalPlayback(){
     const wrap=$("#external-play-wrap"),button=$("#external-play"),note=$("#external-play-note");
@@ -1542,6 +1565,9 @@
     const box=$("#source-switcher");
     if(!box)return;
     const total=sourceAlternatives.length;
+    if(activeProgress?.kind==="movies"){box.hidden=true;renderMovieSourcePanel();return;}
+    const button=$("#player-sources-toggle"),panel=$("#movie-source-panel");
+    if(button)button.hidden=true;if(panel)panel.hidden=true;
     box.hidden=total<2;
     if(total<2){sourceStatus("");return;}
     $("#source-position").textContent="Link "+(sourceIndex+1)+" de "+total;
@@ -1557,25 +1583,25 @@
     if(activeProgress){activeProgress.url=item.url;activeProgress.title=item.title;}
     $("#player-title").textContent=item.title;
     renderSourceControls();
-    sourceStatus(automatic?"Link não respondeu. Tentando o próximo link ("+(index+1)+" de "+sourceAlternatives.length+")…":"Reproduzindo link "+(index+1)+" de "+sourceAlternatives.length+"…");
+    sourceStatus(automatic?"Reconectando…":"Trocando fonte…");
     video.onerror=()=>{
       if(token!==sourceToken)return;
       clearTimeout(sourceTimer);
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível reproduzir os links encontrados. Você pode tentar outra opção manualmente.");}
+      else{sourceStatus("Não foi possível reproduzir esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies")toggleMovieSourcePanel(true);}
     };
     video.onplaying=()=>{
       if(token!==sourceToken)return;
       clearTimeout(sourceTimer);
-      sourceStatus("Fonte "+(index+1)+" de "+sourceAlternatives.length+" em reprodução.");
+      sourceStatus("");
       hideExternalPlayback();
     };
     sourceTimer=setTimeout(()=>{
       if(token!==sourceToken||!video.paused&&!video.error)return;
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("O link não iniciou. Não há outras tentativas automáticas.");}
+      else{sourceStatus("Não foi possível iniciar esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies")toggleMovieSourcePanel(true);}
     },12000);
     setVideoSource(item.url);
   }
@@ -1621,6 +1647,8 @@
     if(episodePlayback){episodeQueue=queue;episodeIndex=index;}
     else{episodeQueue=null;episodeIndex=-1;queue=null;index=-1;}
     $("#source-switcher").classList.toggle("episode-sources",episodePlayback);
+    $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;
+    $("#player-sources-toggle").setAttribute("aria-expanded","false");$("#movie-source-status").textContent="";
     activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
@@ -1678,6 +1706,7 @@
   }
   function closePlayer(){
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
+    $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;$("#player-sources-toggle").setAttribute("aria-expanded","false");
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
     clearNextEpisodeCountdown();
@@ -2221,9 +2250,18 @@
   $("#episode-next").onclick=()=>moveEpisode(1);
   $("#source-previous").onclick=()=>tryMovieSource(sourceIndex-1,false);
   $("#source-next").onclick=()=>tryMovieSource(sourceIndex+1,false);
+  $("#player-sources-toggle").onclick=()=>toggleMovieSourcePanel();
+  $("#movie-source-close").onclick=()=>toggleMovieSourcePanel(false);
+  $("#movie-source-report").onclick=async()=>{
+    const current=sourceAlternatives[sourceIndex]||sourceAlternatives[0];
+    const report="FILMY — conteúdo incorreto\nTítulo exibido: "+(activeProgress?.title||$("#player-title").textContent)+"\nVersão selecionada: "+(current?.title||"Não identificada");
+    try{await navigator.clipboard.writeText(report);$("#movie-source-status").textContent="Dados copiados. Você pode enviá-los para informar o erro.";}
+    catch{$("#movie-source-status").textContent="Não foi possível copiar automaticamente. Anote o título para informar o erro.";}
+  };
   $("#detail-modal").onclick=e=>{if(e.target.id==="detail-modal")$("#close-detail").click();};
   $("#player-modal").onclick=e=>{if(e.target.id==="player-modal")closePlayer();};
   document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!$("#movie-source-panel").hidden){e.preventDefault();e.stopImmediatePropagation();toggleMovieSourcePanel(false);return;}
     if(e.key==="Escape"&&!$("#player-quality-menu").hidden){
       e.preventDefault();e.stopImmediatePropagation();closePlayerQualityMenu(true);return;
     }
