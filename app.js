@@ -1234,10 +1234,7 @@
     if(current)list.querySelector('.player-episode-item.active')?.scrollIntoView({block:"nearest"});
   }
   function updateEpisodeControls(){
-    const previous=$("#episode-previous"),next=$("#episode-next");
-    const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
-    if(previous){previous.hidden=!enabled;previous.disabled=!enabled||episodeIndex<=0;}
-    if(next){next.hidden=!enabled;next.disabled=!enabled||episodeIndex>=episodeQueue.length-1;}
+    // A navegação anterior/próximo fica exclusivamente nos controles inferiores do player.
     renderPlayerEpisodePanel();
   }
   function offerNextEpisode(){
@@ -2251,8 +2248,6 @@
   };
   $("#close-player").onclick=closePlayer;
   bindCustomPlayerControls();
-  $("#episode-previous").onclick=()=>moveEpisode(-1);
-  $("#episode-next").onclick=()=>moveEpisode(1);
   $("#source-previous").onclick=()=>tryMovieSource(sourceIndex-1,false);
   $("#source-next").onclick=()=>tryMovieSource(sourceIndex+1,false);
   $("#player-sources-toggle").onclick=()=>toggleMovieSourcePanel();
