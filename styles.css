@@ -1942,8 +1942,6 @@
   }
 }
 
-/* FILMY — filtros ocultos em telas mobile */
-@media(max-width:700px){.content-area .section-heading .view-tools{display:none!important}}
 
 /* FILMY — seletor moderno de fontes, exclusivo para filmes */
 .player-sources-toggle[hidden],.movie-source-panel[hidden]{display:none!important}
