@@ -2139,7 +2139,7 @@
     state.view=view;restoreViewState(view);
     if(state.query)ensureSearchMetadata().catch(error=>console.warn("Busca por sinopses indisponível.",error));
     $("#category-filter").value=state.category;$("#year-filter").value=state.year;
-    document.querySelector(".view-tools").hidden=view==="live";
+    const viewTools=document.querySelector(".view-tools");viewTools.hidden=view==="live";viewTools.style.display=view==="live"?"none":"";
     $("#hero").hidden=view==="live";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
@@ -2273,6 +2273,7 @@
     }
   });
   async function init(){
+    const initialViewTools=document.querySelector(".view-tools");initialViewTools.hidden=false;initialViewTools.style.display="";
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
     bindHeroCarousel();
