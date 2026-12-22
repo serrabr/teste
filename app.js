@@ -840,7 +840,7 @@
     return copy;
   }
   function populateFilters(items,isSeries){
-    if(state.view==="live"||state.view==="novelas"){state.category="";state.year="";return;}
+    if(state.view==="live"){state.category="";state.year="";return;}
     const categoryItems=state.view==="series"?items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x)):items.filter(x=>!isTurkishCategory(x));
     const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>{
       if(isSeries&&state.view==="series"){
@@ -1024,8 +1024,8 @@
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
     if(state.query){items=items.filter(x=>titleMatchesSearch(x.title,state.query));}
-    if(state.view!=="novelas"&&state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
-    if(state.view!=="novelas"&&state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
+    if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
+    if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
     if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
@@ -2139,7 +2139,7 @@
     state.view=view;restoreViewState(view);
     if(state.query)ensureSearchMetadata().catch(error=>console.warn("Busca por sinopses indisponível.",error));
     $("#category-filter").value=state.category;$("#year-filter").value=state.year;
-    document.querySelector(".view-tools").hidden=view==="live"||view==="novelas";
+    document.querySelector(".view-tools").hidden=view==="live";
     $("#hero").hidden=view==="live";
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     document.querySelectorAll(".side-button").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
