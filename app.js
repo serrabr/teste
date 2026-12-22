@@ -1443,15 +1443,19 @@
     },[]);
   }
   function sourceStatus(message){
-    const target=activeProgress?.kind==="movies"?$("#movie-source-status"):$("#source-status");
+    const usesPanel=activeProgress?.kind==="movies"||(activeProgress?.kind==="series"&&sourceAlternatives.length>1);
+    const target=usesPanel?$("#movie-source-status"):$("#source-status");
     if(target)target.textContent=message||"";
   }
   function renderMovieSourcePanel(){
     const panel=$("#movie-source-panel"),list=$("#movie-source-list"),button=$("#player-sources-toggle");
     if(!panel||!list||!button)return;
-    const total=sourceAlternatives.length,isMovie=activeProgress?.kind==="movies";
-    button.hidden=!isMovie||total<2;
-    if(!isMovie||total<2){panel.hidden=true;return;}
+    const total=sourceAlternatives.length,isMovie=activeProgress?.kind==="movies",isSeries=activeProgress?.kind==="series";
+    const enabled=isMovie||isSeries;
+    button.hidden=!enabled||total<2;
+    if(!enabled||total<2){panel.hidden=true;return;}
+    const heading=panel.querySelector(".movie-source-panel-head strong");
+    if(heading)heading.textContent=isSeries?"Fontes deste episódio":"Fontes de reprodução";
     list.innerHTML=sourceAlternatives.map((item,index)=>{
       const active=index===sourceIndex,label=index===0?"Fonte principal":"Alternativa "+index;
       return '<button type="button" class="movie-source-option'+(active?' active':'')+'" data-source-index="'+index+'"'+(active?' aria-current="true"':'')+'><span class="movie-source-option-copy"><strong>'+label+'</strong><small>'+esc(item.title||"Versão disponível")+'</small></span><span class="movie-source-option-state">'+(active?'<span class="movie-source-active-dot"></span>Reproduzindo':'Escolher')+'</span></button>';
@@ -1565,7 +1569,7 @@
     const box=$("#source-switcher");
     if(!box)return;
     const total=sourceAlternatives.length;
-    if(activeProgress?.kind==="movies"){box.hidden=true;renderMovieSourcePanel();return;}
+    if(activeProgress?.kind==="movies"||activeProgress?.kind==="series"){box.hidden=true;renderMovieSourcePanel();return;}
     const button=$("#player-sources-toggle"),panel=$("#movie-source-panel");
     if(button)button.hidden=true;if(panel)panel.hidden=true;
     box.hidden=total<2;
@@ -1589,7 +1593,7 @@
       clearTimeout(sourceTimer);
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível reproduzir esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies")toggleMovieSourcePanel(true);}
+      else{sourceStatus("Não foi possível reproduzir esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies"||activeProgress?.kind==="series")toggleMovieSourcePanel(true);}
     };
     video.onplaying=()=>{
       if(token!==sourceToken)return;
@@ -1601,7 +1605,7 @@
       if(token!==sourceToken||!video.paused&&!video.error)return;
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível iniciar esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies")toggleMovieSourcePanel(true);}
+      else{sourceStatus("Não foi possível iniciar esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies"||activeProgress?.kind==="series")toggleMovieSourcePanel(true);}
     },12000);
     setVideoSource(item.url);
   }
@@ -2254,7 +2258,7 @@
   $("#movie-source-close").onclick=()=>toggleMovieSourcePanel(false);
   $("#movie-source-report").onclick=async()=>{
     const current=sourceAlternatives[sourceIndex]||sourceAlternatives[0];
-    const report="FILMY — conteúdo incorreto\nTítulo exibido: "+(activeProgress?.title||$("#player-title").textContent)+"\nVersão selecionada: "+(current?.title||"Não identificada");
+    const report="FILMY — conteúdo incorreto\n"+(activeProgress?.kind==="series"?"Série: "+(activeProgress.seriesTitle||"Não identificada")+"\nEpisódio: "+(activeProgress.title||"Não identificado")+"\nTemporada: "+(activeProgress.season||"—")+"\nNúmero: "+(activeProgress.episode||"—"):"Título exibido: "+(activeProgress?.title||$("#player-title").textContent))+"\nVersão selecionada: "+(current?.title||"Não identificada");
     try{await navigator.clipboard.writeText(report);$("#movie-source-status").textContent="Dados copiados. Você pode enviá-los para informar o erro.";}
     catch{$("#movie-source-status").textContent="Não foi possível copiar automaticamente. Anote o título para informar o erro.";}
   };
