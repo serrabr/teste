@@ -1584,8 +1584,8 @@
     hideExternalPlayback();
     sourceIndex=index;sourceAttempted.add(index);
     const item=sourceAlternatives[index],token=++sourceToken,video=$("#video-player");
-    if(activeProgress){activeProgress.url=item.url;activeProgress.title=item.title;}
-    $("#player-title").textContent=item.title;
+    if(activeProgress){activeProgress.url=item.url;if(activeProgress.kind==="movies")activeProgress.title=item.title;}
+    $("#player-title").textContent=activeProgress?.kind==="series"?(activeProgress.title||item.title):item.title;
     renderSourceControls();
     sourceStatus(automatic?"Reconectando…":"Trocando fonte…");
     video.onerror=()=>{
