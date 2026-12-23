@@ -165,6 +165,14 @@
           <div class="movie-source-list" id="movie-source-list"></div>
           <div class="movie-source-panel-footer"><span id="movie-source-status" role="status" aria-live="polite"></span><button type="button" id="movie-source-report">Informar conteúdo incorreto</button></div>
         </section>
+        <section class="external-playback-panel" id="external-playback-panel" role="dialog" aria-label="Abrir em aplicativo externo" hidden>
+          <div class="external-playback-head"><div><span>FILMY</span><strong>Abrir externamente</strong></div><button type="button" id="external-playback-close" aria-label="Fechar">×</button></div>
+          <p class="external-playback-description">Tente abrir esta transmissão no VLC ou copie o endereço para outro aplicativo compatível.</p>
+          <label class="external-playback-url-label" for="external-playback-url">Endereço da transmissão</label>
+          <input id="external-playback-url" class="external-playback-url" type="text" readonly spellcheck="false">
+          <div class="external-playback-actions"><button type="button" id="external-playback-launch" class="external-playback-primary">Abrir no VLC</button><button type="button" id="external-playback-copy">Copiar endereço</button></div>
+          <p class="external-playback-status" id="external-playback-status" role="status" aria-live="polite"></p>
+        </section>
         <section class="player-next-overlay" id="player-next-overlay" aria-live="polite" hidden>
           <div class="player-next-copy"><span>PRÓXIMO EPISÓDIO</span><strong id="player-next-title">Episódio seguinte</strong><small id="player-next-countdown"></small></div>
           <div class="player-next-actions">
