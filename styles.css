@@ -2071,3 +2071,21 @@
     max-width:100%!important;
   }
 }
+
+
+/* FILMY — botão de abertura externa (somente mobile; ativação na etapa seguinte) */
+.player-video-shell .player-external-open[hidden]{display:none!important}
+@media(max-width:700px){
+  .player-video-shell .player-control-cluster .player-external-open:not([hidden]){
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;min-width:30px;height:30px;min-height:30px;padding:3px;
+  }
+  .player-video-shell .player-control-cluster .player-external-open .player-icon{width:18px;height:18px}
+}
+@media(max-width:380px){
+  .player-video-shell .player-control-cluster .player-external-open:not([hidden]){
+    width:26px;min-width:26px;height:26px;min-height:26px;
+  }
+  .player-video-shell .player-control-cluster .player-external-open .player-icon{width:16px;height:16px}
+}
+@media(min-width:701px){.player-video-shell .player-external-open{display:none!important}}
