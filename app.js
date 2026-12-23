@@ -1221,7 +1221,7 @@
     const panel=$("#player-episode-panel"),toggle=$("#player-episodes-toggle");
     const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
     if(!panel||!toggle||!seasonSelect||!list)return;
-    const enabled=Array.isArray(episodeQueue)&&episodeQueue.length>0;
+    const enabled=(activeProgress?.kind==="series"||activeProgress?.kind==="novelas")&&Array.isArray(episodeQueue)&&episodeQueue.length>0;
     const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
     const playerEpisodeTitle=$("#player-video-top-title");
     const current=enabled?episodeQueue[episodeIndex]:null;
