@@ -1595,7 +1595,30 @@
     button.setAttribute("aria-disabled",String(!externalPlaybackTarget));
     button.onclick=()=>{
       if(!externalPlaybackTarget)return;
-      sourceStatus("A abertura em aplicativo externo será ativada na próxima etapa.");
+      const originalUrl=String(externalPlaybackTarget.url||"").trim();
+      if(!/^https?:\/\//i.test(originalUrl)){
+        sourceStatus("Este endereço não pode ser aberto em um aplicativo externo.");
+        return;
+      }
+      const streamUrl=proxiedMediaUrl(originalUrl);
+      const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+      const launchUrl=isIOS
+        ?"vlc-x-callback://x-callback-url/stream?url="+encodeURIComponent(streamUrl)
+        :"vlc://"+streamUrl;
+      sourceStatus("Tentando abrir no VLC…");
+      let pageHidden=false;
+      const onVisibilityChange=()=>{
+        if(document.visibilityState==="hidden")pageHidden=true;
+      };
+      document.addEventListener("visibilitychange",onVisibilityChange,{once:true});
+      window.location.href=launchUrl;
+      setTimeout(()=>{
+        document.removeEventListener("visibilitychange",onVisibilityChange);
+        if(!pageHidden&&document.visibilityState==="visible"){
+          sourceStatus("Se o VLC não abriu, copie o endereço da transmissão.");
+          window.prompt("Não foi possível confirmar a abertura do VLC. Copie o endereço abaixo e cole em Abrir fluxo de rede:",streamUrl);
+        }
+      },1400);
     };
   }
   function renderSourceControls(){
