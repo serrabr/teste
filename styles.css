@@ -2118,6 +2118,6 @@
 }
 
 /* FILMY — libera espaço na barra mobile de séries e novelas */
-@media(max-width:700px){
+@media(max-width:700px), (pointer:coarse) and (orientation:landscape){
   .player-video-shell.episode-content .player-volume-wrap{display:none!important}
 }
