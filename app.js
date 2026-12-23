@@ -1222,6 +1222,8 @@
     const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
     if(!panel||!toggle||!seasonSelect||!list)return;
     const enabled=(activeProgress?.kind==="series"||activeProgress?.kind==="novelas")&&Array.isArray(episodeQueue)&&episodeQueue.length>0;
+    // A mesma condição controla os elementos exclusivos de conteúdo episódico.
+    $("#player-video-shell")?.classList.toggle("episode-content",enabled);
     const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
     const playerEpisodeTitle=$("#player-video-top-title");
     const current=enabled?episodeQueue[episodeIndex]:null;
@@ -1734,7 +1736,8 @@
     $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;
     $("#player-sources-toggle").setAttribute("aria-expanded","false");$("#movie-source-status").textContent="";
     activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
-    $("#player-video-shell").classList.toggle("episode-content",activeProgress.kind==="series"||activeProgress.kind==="novelas");
+    $("#player-video-shell").classList.toggle("episode-content",episodePlayback&&
+      (activeProgress.kind==="series"||activeProgress.kind==="novelas"));
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
       const saved=readResumeProgress().find(item=>progressIdentity(item)===progressIdentity(activeProgress));
