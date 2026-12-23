@@ -2116,3 +2116,8 @@
   .external-playback-panel{padding:16px;width:calc(100% - 22px)}
   .external-playback-actions{grid-template-columns:1fr}
 }
+
+/* FILMY — libera espaço na barra mobile de séries e novelas */
+@media(max-width:700px){
+  .player-video-shell.episode-content .player-volume-wrap{display:none!important}
+}
