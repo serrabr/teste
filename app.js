@@ -259,16 +259,29 @@
     }
     return prev[b.length];
   }
-  function titleMatchesSearch(title,query){
+  function titleSearchScore(title,query){
     const q=norm(query),name=norm(title);
-    if(!q)return true;
-    if(name.includes(q))return true;
+    if(!q)return 0;
+    if(!name)return null;
+    if(name===q)return 0;
+    if(name.startsWith(q+" "))return 1;
+    if(name.startsWith(q))return 2;
     const queryWords=q.split(" ").filter(Boolean),titleWords=name.split(" ").filter(Boolean);
-    if(!queryWords.length||!titleWords.length)return false;
-    return queryWords.every(word=>{
+    if(!queryWords.length||!titleWords.length)return null;
+    let total=0;
+    for(const word of queryWords){
+      if(titleWords.includes(word)){total+=3;continue;}
+      if(word.length<=3)return null;
+      if(titleWords.some(candidate=>candidate.startsWith(word))){total+=4;continue;}
+      if(name.includes(word)){total+=5;continue;}
       const limit=word.length>=8?2:1;
-      return titleWords.some(candidate=>candidate===word||candidate.startsWith(word)||titleEditDistance(word,candidate)<=limit);
-    });
+      if(titleWords.some(candidate=>titleEditDistance(word,candidate)<=limit)){total+=6;continue;}
+      return null;
+    }
+    return total+10;
+  }
+  function titleMatchesSearch(title,query){
+    return titleSearchScore(title,query)!==null;
   }
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
@@ -1023,7 +1036,13 @@
     let items=sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
-    if(state.query){items=items.filter(x=>titleMatchesSearch(x.title,state.query));}
+    if(state.query){
+      const query=state.query;
+      items=items.map((item,index)=>({item,index,score:titleSearchScore(item.title,query)}))
+        .filter(entry=>entry.score!==null)
+        .sort((a,b)=>a.score-b.score||a.index-b.index)
+        .map(entry=>entry.item);
+    }
     if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
     if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
