@@ -1734,6 +1734,7 @@
     $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;
     $("#player-sources-toggle").setAttribute("aria-expanded","false");$("#movie-source-status").textContent="";
     activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
+    $("#player-video-shell").classList.toggle("episode-content",activeProgress.kind==="series"||activeProgress.kind==="novelas");
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
       const saved=readResumeProgress().find(item=>progressIdentity(item)===progressIdentity(activeProgress));
@@ -1812,7 +1813,7 @@
     if(document.pictureInPictureElement===v&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});
     v.pause();if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}clearPlayerQuality();v.removeAttribute("src");v.load();
     v.onerror=null;v.onplaying=null;hideExternalPlayback();sourceStatus("");
-    episodeQueue=null;episodeIndex=-1;activeProgress=null;updateEpisodeControls();renderSourceControls();
+    episodeQueue=null;episodeIndex=-1;activeProgress=null;$("#player-video-shell").classList.remove("episode-content");updateEpisodeControls();renderSourceControls();
     $("#player-modal").classList.remove("open");$("#player-modal").setAttribute("aria-hidden","true");
   }
   function formatPlayerTime(value){
