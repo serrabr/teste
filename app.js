@@ -1448,16 +1448,20 @@
   }
   function findMovieAlternatives(item){
     if(!item)return [];
-    if(Array.isArray(item.alternatives))return item.alternatives;
+    // O índice compacto inicializa alternatives como []; só usar a lista local
+    // quando ela realmente contém fontes carregadas do shard.
+    if(Array.isArray(item.alternatives)&&item.alternatives.length)return item.alternatives;
     if(!state.movies.length)return [];
     const yearA=yearOf(item,false);
     return state.movies.filter(candidate=>{
-      if(candidate.url===item.url)return false;
+      if(candidate===item||!candidate.url||candidate.url===item.url)return false;
       const yearB=yearOf(candidate,false);
       if(yearA&&yearB&&yearA!==yearB)return false;
       return similarMovieTitle(item.title,candidate.title);
     }).reduce((list,candidate)=>{
-      if(!list.some(x=>x.url===candidate.url))list.push(candidate);
+      if(!list.some(source=>source.url===candidate.url))list.push({
+        title:candidate.title,url:candidate.url,logo:candidate.logo||"",group:candidate.group||""
+      });
       return list;
     },[]);
   }
