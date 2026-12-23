@@ -1589,36 +1589,59 @@
     const kind=activeProgress?.kind;
     const supported=kind==="movies"||kind==="series"||kind==="novelas";
     const selected=sourceAlternatives[sourceIndex]||null;
-    const url=String(activeProgress?.url||selected?.url||"").trim();
-    externalPlaybackTarget=supported&&url?{kind,url,title:activeProgress?.title||selected?.title||$("#player-title")?.textContent||"Conteúdo"}:null;
+    const originalUrl=String(activeProgress?.url||selected?.url||"").trim();
+    externalPlaybackTarget=supported&&/^https?:\\/\\//i.test(originalUrl)?{
+      kind,url:proxiedMediaUrl(originalUrl),title:activeProgress?.title||selected?.title||$("#player-title")?.textContent||"Conteúdo"
+    }:null;
     button.hidden=!externalPlaybackTarget;
     button.setAttribute("aria-disabled",String(!externalPlaybackTarget));
+    const panel=$("#external-playback-panel"),urlField=$("#external-playback-url");
     button.onclick=()=>{
       if(!externalPlaybackTarget)return;
-      const originalUrl=String(externalPlaybackTarget.url||"").trim();
-      if(!/^https?:\/\//i.test(originalUrl)){
-        sourceStatus("Este endereço não pode ser aberto em um aplicativo externo.");
-        return;
-      }
-      const streamUrl=proxiedMediaUrl(originalUrl);
+      if(!panel||!urlField)return;
+      urlField.value=externalPlaybackTarget.url;
+      $("#external-playback-status").textContent="";
+      panel.hidden=false;
+      $("#external-playback-launch")?.focus();
+    };
+    const close=()=>{if(panel)panel.hidden=true;};
+    const closeButton=$("#external-playback-close");
+    if(closeButton)closeButton.onclick=close;
+    const launch=$("#external-playback-launch");
+    if(launch)launch.onclick=()=>{
+      if(!externalPlaybackTarget)return;
+      const streamUrl=externalPlaybackTarget.url;
       const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
       const launchUrl=isIOS
         ?"vlc-x-callback://x-callback-url/stream?url="+encodeURIComponent(streamUrl)
         :"vlc://"+streamUrl;
-      sourceStatus("Tentando abrir no VLC…");
-      let pageHidden=false;
-      const onVisibilityChange=()=>{
-        if(document.visibilityState==="hidden")pageHidden=true;
-      };
-      document.addEventListener("visibilitychange",onVisibilityChange,{once:true});
+      $("#external-playback-status").textContent="Solicitando abertura do VLC…";
       window.location.href=launchUrl;
-      setTimeout(()=>{
-        document.removeEventListener("visibilitychange",onVisibilityChange);
-        if(!pageHidden&&document.visibilityState==="visible"){
-          sourceStatus("Se o VLC não abriu, copie o endereço da transmissão.");
-          window.prompt("Não foi possível confirmar a abertura do VLC. Copie o endereço abaixo e cole em Abrir fluxo de rede:",streamUrl);
+      window.setTimeout(()=>{
+        if(panel&&!panel.hidden){
+          $("#external-playback-status").textContent="Se o VLC não abriu, use Copiar endereço e cole o link em Abrir fluxo de rede.";
         }
-      },1400);
+      },1200);
+    };
+    const copy=$("#external-playback-copy");
+    if(copy)copy.onclick=async()=>{
+      if(!externalPlaybackTarget)return;
+      const value=externalPlaybackTarget.url;
+      const status=$("#external-playback-status");
+      try{
+        if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(value);
+        }else{
+          const field=$("#external-playback-url");
+          field.focus();field.select();field.setSelectionRange(0,value.length);
+          if(!document.execCommand("copy"))throw new Error("copy failed");
+        }
+        if(status)status.textContent="Endereço copiado. Cole no aplicativo externo.";
+      }catch{
+        const field=$("#external-playback-url");
+        if(field){field.focus();field.select();field.setSelectionRange(0,value.length);}
+        if(status)status.textContent="Selecione e copie o endereço acima.";
+      }
     };
   }
   function renderSourceControls(){
@@ -1768,6 +1791,7 @@
   function closePlayer(){
     clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;externalPlaybackTarget=null;
     const externalButton=$("#player-external-open");if(externalButton){externalButton.hidden=true;externalButton.onclick=null;}
+    const externalPanel=$("#external-playback-panel");if(externalPanel)externalPanel.hidden=true;
     $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;$("#player-sources-toggle").setAttribute("aria-expanded","false");
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
