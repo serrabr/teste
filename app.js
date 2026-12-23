@@ -1299,6 +1299,7 @@
     return original;
   }
   let hlsInstance=null,sourceAlternatives=[],sourceIndex=-1,sourceAttempted=new Set(),sourceTimer=null,sourceToken=0;
+  let externalPlaybackTarget=null;
   let playerQualityLevels=[],playerQualitySelection=-1;
 
   function playerQualityInfo(level,index){
@@ -1582,7 +1583,23 @@
     }
     setVideoSource(url);
   }
+  function updateExternalOpenControl(){
+    const button=$("#player-external-open");
+    if(!button)return;
+    const kind=activeProgress?.kind;
+    const supported=kind==="movies"||kind==="series"||kind==="novelas";
+    const selected=sourceAlternatives[sourceIndex]||null;
+    const url=String(activeProgress?.url||selected?.url||"").trim();
+    externalPlaybackTarget=supported&&url?{kind,url,title:activeProgress?.title||selected?.title||$("#player-title")?.textContent||"Conteúdo"}:null;
+    button.hidden=!externalPlaybackTarget;
+    button.setAttribute("aria-disabled",String(!externalPlaybackTarget));
+    button.onclick=()=>{
+      if(!externalPlaybackTarget)return;
+      sourceStatus("A abertura em aplicativo externo será ativada na próxima etapa.");
+    };
+  }
   function renderSourceControls(){
+    updateExternalOpenControl();
     const box=$("#source-switcher");
     if(!box)return;
     const total=sourceAlternatives.length;
@@ -1726,7 +1743,8 @@
     else{sourceAlternatives=[];renderSourceControls();playSingleEpisodeSource(episode.url,episodeQueue,episodeIndex);}
   }
   function closePlayer(){
-    clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;
+    clearTimeout(sourceTimer);sourceToken++;sourceAlternatives=[];sourceAttempted.clear();sourceIndex=-1;externalPlaybackTarget=null;
+    const externalButton=$("#player-external-open");if(externalButton){externalButton.hidden=true;externalButton.onclick=null;}
     $("#movie-source-panel").hidden=true;$("#player-sources-toggle").hidden=true;$("#player-sources-toggle").setAttribute("aria-expanded","false");
     const v=$("#video-player"),modal=$("#player-modal"),shell=$("#player-video-shell"),fullscreenButton=$("#player-fullscreen");
     saveResumeProgress(true);
