@@ -1629,23 +1629,23 @@
         if(parsed.protocol!=="http:"&&parsed.protocol!=="https:")continue;
       }catch{continue;}
       seen.add(url);
-      sources.push({title:String(source?.title||title).replace(/[\\r\\n]+/g," ").trim(),url});
+      sources.push({title:String(source?.title||title).replace(/[\r\n]+/g," ").trim(),url});
     }
     if(!sources.length){
       const status=$("#external-playback-status");
       if(status)status.textContent="Não há endereço original válido para gerar a lista M3U.";
       return;
     }
-    const cleanLabel=value=>String(value||"Conteúdo").replace(/[\\r\\n]+/g," ").replace(/,/g," ").trim();
+    const cleanLabel=value=>String(value||"Conteúdo").replace(/[\r\n]+/g," ").replace(/,/g," ").trim();
     const lines=["#EXTM3U"];
     sources.forEach((source,index)=>{
       const label=cleanLabel(source.title||title);
       lines.push("#EXTINF:-1,"+(label||("Fonte "+(index+1))),source.url);
     });
-    const blob=new Blob([lines.join("\\r\\n")+"\\r\\n"],{type:"audio/x-mpegurl;charset=utf-8"});
+    const blob=new Blob([lines.join("\r\n")+"\r\n"],{type:"audio/x-mpegurl;charset=utf-8"});
     const objectUrl=URL.createObjectURL(blob);
     const link=document.createElement("a");
-    const filename=String(title).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+    const filename=String(title).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
       .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"filmy";
     link.href=objectUrl;
     link.download=filename+".m3u";
@@ -1680,6 +1680,8 @@
     const close=()=>{if(panel)panel.hidden=true;};
     const closeButton=$("#external-playback-close");
     if(closeButton)closeButton.onclick=close;
+    const m3uButton=$("#external-playback-m3u");
+    if(m3uButton)m3uButton.onclick=downloadExternalM3U;
     const launch=$("#external-playback-launch");
     if(launch)launch.onclick=()=>{
       if(!externalPlaybackTarget)return;
