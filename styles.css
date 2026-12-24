@@ -2123,6 +2123,7 @@
 .external-playback-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .external-playback-actions button{min-height:40px;padding:8px 10px;border:1px solid #ffffff26;border-radius:9px;background:#ffffff10;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
 .external-playback-actions .external-playback-primary{border-color:#f2c45c;background:#e9b84b;color:#211d1d}
+.external-playback-actions .external-playback-m3u{grid-column:1/-1;border-color:rgba(233,184,75,.55);background:rgba(233,184,75,.12);color:#f6d98e}
 .external-playback-status{min-height:16px;margin:10px 0 0;color:#f0cf83;font-size:11px;line-height:1.4}
 @media(max-width:420px){
   .external-playback-panel{padding:16px;width:calc(100% - 22px)}
