@@ -1224,6 +1224,12 @@
     const enabled=(activeProgress?.kind==="series"||activeProgress?.kind==="novelas")&&Array.isArray(episodeQueue)&&episodeQueue.length>0;
     // A mesma condição controla os elementos exclusivos de conteúdo episódico.
     $("#player-video-shell")?.classList.toggle("episode-content",enabled);
+    const episodeNavigation=$("#player-episode-navigation");
+    if(episodeNavigation){
+      episodeNavigation.hidden=!enabled;
+      if(enabled)episodeNavigation.style.removeProperty("display");
+      else episodeNavigation.style.setProperty("display","none","important");
+    }
     const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
     const playerEpisodeTitle=$("#player-video-top-title");
     const current=enabled?episodeQueue[episodeIndex]:null;
@@ -1742,6 +1748,12 @@
     activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
     $("#player-video-shell").classList.toggle("episode-content",episodePlayback&&
       (activeProgress.kind==="series"||activeProgress.kind==="novelas"));
+    const episodeNavigation=$("#player-episode-navigation");
+    if(episodeNavigation){
+      episodeNavigation.hidden=!episodePlayback;
+      if(episodePlayback)episodeNavigation.style.removeProperty("display");
+      else episodeNavigation.style.setProperty("display","none","important");
+    }
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
       const saved=readResumeProgress().find(item=>progressIdentity(item)===progressIdentity(activeProgress));
