@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261223-episode-navigation-wrapper1">
+  <link rel="stylesheet" href="styles.css?v=20261223-episode-controls-dynamic1">
 </head>
 <body>
   <main class="stage">
@@ -192,7 +192,7 @@
             <input id="player-progress" class="player-range player-progress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso do vídeo" disabled>
           </div>
           <div class="custom-player-main-controls">
-            <div class="player-control-cluster" aria-label="Controles principais">
+            <div class="player-control-cluster" id="player-control-cluster" aria-label="Controles principais">
               <button class="custom-control-button primary" id="player-play-pause" type="button" aria-label="Reproduzir" title="Reproduzir">
                 <svg class="player-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.25v13.5L19 12 8 5.25Z" fill="currentColor"/></svg>
                 <svg class="player-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.7v14H7zM13.3 5H17v14h-3.7z" fill="currentColor"/></svg>
@@ -228,14 +228,7 @@
               <button class="custom-control-button player-sources-toggle" id="player-sources-toggle" type="button" aria-label="Fontes de reprodução" title="Fontes de reprodução" aria-haspopup="dialog" aria-expanded="false" hidden>
                 <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z M4 12l8 4 8-4 M4 17l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-<div class="player-episode-navigation" id="player-episode-navigation" hidden>
-          <button class="custom-control-button player-episode-skip" id="player-episode-previous" type="button" aria-label="Episódio anterior" title="Episódio anterior">
-            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8v16Z" fill="currentColor" stroke="none"/><path d="M5 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-          <button class="custom-control-button player-episode-skip" id="player-episode-next" type="button" aria-label="Próximo episódio" title="Próximo episódio">
-            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8V4Z" fill="currentColor" stroke="none"/><path d="M19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
+
             </div>
             <div class="player-quality-wrap" id="player-quality-wrap" hidden>
               <button class="player-quality-button" id="player-quality-toggle" type="button" aria-label="Qualidade do vídeo" title="Qualidade do vídeo" aria-haspopup="menu" aria-expanded="false">
@@ -271,6 +264,6 @@
       <div class="external-play-wrap" id="external-play-wrap" hidden><div class="external-play-info" id="external-play-note" hidden><span class="external-play-title">O player não conseguiu reproduzir este conteúdo internamente.</span><strong>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</strong></div><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button></div>
     </section>
   </div>
-  <script src="app.js?v=20261223-episode-navigation-wrapper1" defer></script>
+  <script src="app.js?v=20261223-episode-controls-dynamic1" defer></script>
 </body>
 </html>
