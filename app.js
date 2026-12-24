@@ -1217,19 +1217,34 @@
     const overlay=$("#player-next-overlay");
     if(overlay)overlay.hidden=true;
   }
+  function syncEpisodeNavigationControls(enabled){
+    const cluster=$("#player-control-cluster");
+    if(!cluster)return;
+    let navigation=$("#player-episode-navigation");
+    if(!enabled){
+      navigation?.remove();
+      return;
+    }
+    if(navigation)return;
+    navigation=document.createElement("div");
+    navigation.className="player-episode-navigation";
+    navigation.id="player-episode-navigation";
+    navigation.setAttribute("aria-label","Navegação de episódios");
+    navigation.innerHTML='<button class="custom-control-button player-episode-skip" id="player-episode-previous" type="button" aria-label="Episódio anterior" title="Episódio anterior"><svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8v16Z" fill="currentColor" stroke="none"/><path d="M5 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button class="custom-control-button player-episode-skip" id="player-episode-next" type="button" aria-label="Próximo episódio" title="Próximo episódio"><svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8V4Z" fill="currentColor" stroke="none"/><path d="M19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+    const sources=$("#player-sources-toggle");
+    if(sources?.parentElement===cluster)sources.insertAdjacentElement("afterend",navigation);
+    else cluster.appendChild(navigation);
+    $("#player-episode-previous").addEventListener("click",()=>{if(episodeIndex>0)moveEpisode(-1);revealControls(true);});
+    $("#player-episode-next").addEventListener("click",()=>{if(Array.isArray(episodeQueue)&&episodeIndex<episodeQueue.length-1)moveEpisode(1);revealControls(true);});
+  }
   function renderPlayerEpisodePanel(){
     const panel=$("#player-episode-panel"),toggle=$("#player-episodes-toggle");
     const seasonSelect=$("#player-episode-season"),list=$("#player-episode-list");
     if(!panel||!toggle||!seasonSelect||!list)return;
     const enabled=(activeProgress?.kind==="series"||activeProgress?.kind==="novelas")&&Array.isArray(episodeQueue)&&episodeQueue.length>0;
-    // A mesma condição controla os elementos exclusivos de conteúdo episódico.
+    // Os botões de episódio só são criados no DOM durante a reprodução de séries/novelas.
     $("#player-video-shell")?.classList.toggle("episode-content",enabled);
-    const episodeNavigation=$("#player-episode-navigation");
-    if(episodeNavigation){
-      episodeNavigation.hidden=!enabled;
-      if(enabled)episodeNavigation.style.removeProperty("display");
-      else episodeNavigation.style.setProperty("display","none","important");
-    }
+    syncEpisodeNavigationControls(enabled);
     const bottomPrevious=$("#player-episode-previous"),bottomNext=$("#player-episode-next");
     const playerEpisodeTitle=$("#player-video-top-title");
     const current=enabled?episodeQueue[episodeIndex]:null;
@@ -1748,12 +1763,6 @@
     activeProgress=progressContext?{...progressContext,url}:episodePlayback?{kind:state.view==="novelas"?"novelas":"series",title,url,seriesTitle:"",seriesKey:"",season:queue[index]?.season||0,episode:queue[index]?.number||0,logo:""}:{kind:"movies",title,url,logo:"",seriesKey:"",season:0,episode:0};
     $("#player-video-shell").classList.toggle("episode-content",episodePlayback&&
       (activeProgress.kind==="series"||activeProgress.kind==="novelas"));
-    const episodeNavigation=$("#player-episode-navigation");
-    if(episodeNavigation){
-      episodeNavigation.hidden=!episodePlayback;
-      if(episodePlayback)episodeNavigation.style.removeProperty("display");
-      else episodeNavigation.style.setProperty("display","none","important");
-    }
     const video=$("#video-player");
     video.onloadedmetadata=()=>{
       const saved=readResumeProgress().find(item=>progressIdentity(item)===progressIdentity(activeProgress));
@@ -2051,16 +2060,6 @@
     }
     video.addEventListener("loadedmetadata",()=>{
       try{video.playbackRate=playerPlaybackRate;}catch(error){console.warn("Não foi possível aplicar a velocidade selecionada.",error);}
-    });
-    const episodePreviousButton=$("#player-episode-previous");
-    const episodeNextButton=$("#player-episode-next");
-    if(episodePreviousButton)episodePreviousButton.addEventListener("click",()=>{
-      if(episodeIndex>0)moveEpisode(-1);
-      revealControls(true);
-    });
-    if(episodeNextButton)episodeNextButton.addEventListener("click",()=>{
-      if(Array.isArray(episodeQueue)&&episodeIndex<episodeQueue.length-1)moveEpisode(1);
-      revealControls(true);
     });
     if(episodeToggle&&episodePanel){
       episodeToggle.addEventListener("click",()=>{
