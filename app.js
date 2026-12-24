@@ -1185,7 +1185,7 @@
       const item=state.movies.find(candidate=>candidate.url===record.url)||state.movies.find(candidate=>norm(candidate.title)===norm(record.title));
       if(!item)return;
       await openItem(item,false,false);
-      play(record.url,record.title,null,-1,null,{...movieProgressContext(item,record.url)});
+      play(record.url,record.title,null,-1,findMovieAlternatives(item).filter(source=>source.url!==record.url),{...movieProgressContext(item,record.url)});
       return;
     }
     const item=(state.seriesIndex||[]).find(candidate=>norm(candidate.title)===record.seriesKey);
