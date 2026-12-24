@@ -1610,6 +1610,52 @@
     }
     setVideoSource(url);
   }
+  function downloadExternalM3U(){
+    if(!externalPlaybackTarget)return;
+    const title=activeProgress?.title||$("#player-title")?.textContent||"Conteúdo";
+    const available=Array.isArray(sourceAlternatives)&&sourceAlternatives.length
+      ?sourceAlternatives
+      :[{title,url:activeProgress?.url||""}];
+    const preferred=sourceIndex>=0&&sourceIndex<available.length?sourceIndex:-1;
+    const ordered=preferred>=0
+      ?[available[preferred],...available.filter((_,index)=>index!==preferred)]
+      :available;
+    const seen=new Set(),sources=[];
+    for(const source of ordered){
+      const url=String(source?.url||"").trim();
+      if(!url||seen.has(url))continue;
+      try{
+        const parsed=new URL(url);
+        if(parsed.protocol!=="http:"&&parsed.protocol!=="https:")continue;
+      }catch{continue;}
+      seen.add(url);
+      sources.push({title:String(source?.title||title).replace(/[\\r\\n]+/g," ").trim(),url});
+    }
+    if(!sources.length){
+      const status=$("#external-playback-status");
+      if(status)status.textContent="Não há endereço original válido para gerar a lista M3U.";
+      return;
+    }
+    const cleanLabel=value=>String(value||"Conteúdo").replace(/[\\r\\n]+/g," ").replace(/,/g," ").trim();
+    const lines=["#EXTM3U"];
+    sources.forEach((source,index)=>{
+      const label=cleanLabel(source.title||title);
+      lines.push("#EXTINF:-1,"+(label||("Fonte "+(index+1))),source.url);
+    });
+    const blob=new Blob([lines.join("\\r\\n")+"\\r\\n"],{type:"audio/x-mpegurl;charset=utf-8"});
+    const objectUrl=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    const filename=String(title).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+      .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"filmy";
+    link.href=objectUrl;
+    link.download=filename+".m3u";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+    const status=$("#external-playback-status");
+    if(status)status.textContent="Lista M3U gerada com "+sources.length+" fonte(s) original(is). Abra o arquivo no VLC.";
+  }
   function updateExternalOpenControl(){
     const button=$("#player-external-open");
     if(!button)return;
