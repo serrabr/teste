@@ -1735,7 +1735,8 @@
 
 /* Ajuste fino mobile: grupo de episódios no lado oposto ao botão fechar. */
 /* O display dos controles personalizados não pode anular o atributo hidden. */
-.player-video-shell .player-control-cluster .player-episode-skip[hidden]{
+.player-video-shell .player-control-cluster .player-episode-skip[hidden],
+.player-video-shell:not(.episode-content) .player-control-cluster .player-episode-skip{
   display:none!important;
 }
 .player-video-shell .player-video-top-actions .player-episode-skip{
