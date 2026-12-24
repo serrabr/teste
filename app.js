@@ -1617,7 +1617,7 @@
     const supported=kind==="movies"||kind==="series"||kind==="novelas";
     const selected=sourceAlternatives[sourceIndex]||null;
     const originalUrl=String(activeProgress?.url||selected?.url||"").trim();
-    externalPlaybackTarget=supported&&/^https?:\\/\\//i.test(originalUrl)?{
+    externalPlaybackTarget=supported&&/^https?:\/\//i.test(originalUrl)?{
       kind,url:proxiedMediaUrl(originalUrl),title:activeProgress?.title||selected?.title||$("#player-title")?.textContent||"Conteúdo"
     }:null;
     button.hidden=!externalPlaybackTarget;
