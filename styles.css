@@ -1734,6 +1734,13 @@
 
 
 /* Ajuste fino mobile: grupo de episódios no lado oposto ao botão fechar. */
+/* Os controles de navegação pertencem apenas ao player de séries/novelas. */
+.player-video-shell .player-episode-navigation{
+  display:flex;align-items:center;gap:8px;
+}
+.player-video-shell .player-episode-navigation[hidden]{
+  display:none!important;
+}
 /* O display dos controles personalizados não pode anular o atributo hidden. */
 .player-video-shell .player-control-cluster .player-episode-skip[hidden],
 .player-video-shell:not(.episode-content) .player-control-cluster .player-episode-skip{
