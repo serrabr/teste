@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261224-episode-controls-publishfix1">
+  <link rel="stylesheet" href="styles.css?v=20261224-m3u-original-sources1">
 </head>
 <body>
   <main class="stage">
@@ -167,10 +167,10 @@
         </section>
         <section class="external-playback-panel" id="external-playback-panel" role="dialog" aria-label="Abrir em aplicativo externo" hidden>
           <div class="external-playback-head"><div><span>FILMY</span><strong>Abrir externamente</strong></div><button type="button" id="external-playback-close" aria-label="Fechar">×</button></div>
-          <p class="external-playback-description">Tente abrir esta transmissão no VLC ou copie o endereço para outro aplicativo compatível.</p>
+          <p class="external-playback-description">Abra no VLC ou baixe uma lista M3U com os endereços originais de todas as fontes disponíveis.</p>
           <label class="external-playback-url-label" for="external-playback-url">Endereço da transmissão</label>
           <input id="external-playback-url" class="external-playback-url" type="text" readonly spellcheck="false">
-          <div class="external-playback-actions"><button type="button" id="external-playback-launch" class="external-playback-primary">Abrir no VLC</button><button type="button" id="external-playback-copy">Copiar endereço</button></div>
+          <div class="external-playback-actions"><button type="button" id="external-playback-launch" class="external-playback-primary">Abrir no VLC</button><button type="button" id="external-playback-copy">Copiar endereço</button><button type="button" id="external-playback-m3u" class="external-playback-m3u">Baixar M3U · links originais</button></div>
           <p class="external-playback-status" id="external-playback-status" role="status" aria-live="polite"></p>
         </section>
         <section class="player-next-overlay" id="player-next-overlay" aria-live="polite" hidden>
@@ -264,6 +264,6 @@
       <div class="external-play-wrap" id="external-play-wrap" hidden><div class="external-play-info" id="external-play-note" hidden><span class="external-play-title">O player não conseguiu reproduzir este conteúdo internamente.</span><strong>Se a nova aba não abrir, desbloqueie os pop-ups ou permita janelas para este site nas configurações do navegador.</strong></div><button class="episode-nav" id="external-play" type="button" hidden>↗ Assistir externamente</button></div>
     </section>
   </div>
-  <script src="app.js?v=20261224-resume-movie-sources1" defer></script>
+  <script src="app.js?v=20261224-m3u-original-sources1" defer></script>
 </body>
 </html>
