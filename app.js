@@ -1126,14 +1126,46 @@
   }
   const RESUME_PROGRESS_KEY="filmy.continue-watching.v1";
   let activeProgress=null,resumeProgressItems=[],suppressResumeProgress=false;
-  function readResumeProgress(){try{const value=JSON.parse(localStorage.getItem(RESUME_PROGRESS_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
+  function readResumeProgress(){
+    try{
+      const value=JSON.parse(localStorage.getItem(RESUME_PROGRESS_KEY)||"[]");
+      if(!Array.isArray(value))return [];
+      const unique=[];
+      for(const item of value){
+        if(!item||typeof item!=="object"||!item.url)continue;
+        const existingIndex=unique.findIndex(saved=>sameResumeGroup(saved,item));
+        if(existingIndex<0)unique.push(item);
+        else if((Number(item.updated)||0)>(Number(unique[existingIndex].updated)||0))unique[existingIndex]=item;
+      }
+      unique.sort((a,b)=>(Number(b.updated)||0)-(Number(a.updated)||0));
+      if(unique.length!==value.length){
+        try{localStorage.setItem(RESUME_PROGRESS_KEY,JSON.stringify(unique.slice(0,40)));}catch{}
+      }
+      return unique;
+    }catch{return [];}
+  }
   function writeResumeProgress(items){try{localStorage.setItem(RESUME_PROGRESS_KEY,JSON.stringify(items.slice(0,40)));}catch(error){console.warn("Não foi possível salvar o progresso:",error);}}
-  function movieProgressContext(item,url){return {kind:"movies",title:item.title,url,logo:poster(item),year:yearOf(item,false),seriesKey:"",season:0,episode:0};}
+  function movieProgressContext(item,url){
+    const title=String(item.title||"");
+    const year=String(yearOf(item,false)||"");
+    return {kind:"movies",title,movieTitle:title,movieKey:movieMatchKey(title)+"|"+year,url,logo:poster(item),year,seriesKey:"",season:0,episode:0};
+  }
   function episodeProgressContext(series,ep){return {kind:state.view==="novelas"?"novelas":"series",title:ep.title,seriesTitle:series.title,seriesKey:norm(series.title),url:ep.url,logo:poster(series),season:ep.season,episode:ep.number};}
-  function progressIdentity(item){return item.kind==="movies"?"movies|"+item.url:item.kind+"|"+item.seriesKey+"|"+item.season+"|"+item.episode;}
+  function progressIdentity(item){
+    if(item.kind==="movies"){
+      const key=item.movieKey||movieMatchKey(item.movieTitle||item.title)+"|"+String(item.year||"");
+      return "movies|"+(key||item.url);
+    }
+    return item.kind+"|"+item.seriesKey+"|"+item.season+"|"+item.episode;
+  }
   function sameResumeGroup(a,b){
     if(!a||!b||a.kind!==b.kind)return false;
-    if(a.kind==="movies")return a.url===b.url;
+    if(a.kind==="movies"){
+      const titleA=movieMatchKey(a.movieTitle||a.title),titleB=movieMatchKey(b.movieTitle||b.title);
+      if(!titleA||!titleB)return a.url===b.url;
+      const yearA=String(a.year||""),yearB=String(b.year||"");
+      return titleA===titleB&&(!yearA||!yearB||yearA===yearB);
+    }
     return !!a.seriesKey&&a.seriesKey===b.seriesKey;
   }
   function saveResumeProgress(force=false){
