@@ -1196,6 +1196,7 @@
   }
   function renderContinueWatching(){
     const section=$("#continue-section"),grid=$("#continue-grid");if(!section||!grid)return;
+    if(state.view==="live"){section.hidden=true;return;}
     const items=readResumeProgress().filter(item=>item&&item.url&&item.position>0);
     grid.innerHTML="";section.hidden=items.length===0;
     const displayLimit=window.matchMedia("(max-width: 600px)").matches?3:8;
