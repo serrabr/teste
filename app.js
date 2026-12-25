@@ -1174,7 +1174,11 @@
     const now=Date.now();if(!force&&now-(active.lastSaved||0)<6000)return;active.lastSaved=now;
     const items=readResumeProgress().filter(item=>!sameResumeGroup(item,active));
     if(Number.isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration-20)writeResumeProgress(items);
-    else{items.unshift({...active,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now});writeResumeProgress(items);}
+    else{
+      const historyEntry={...active,title:active.kind==="movies"?(active.movieTitle||active.title):active.title,
+        position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now};
+      items.unshift(historyEntry);writeResumeProgress(items);
+    }
     renderContinueWatching();
   }
   function removeResumeProgress(active){
