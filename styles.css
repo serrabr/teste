@@ -2134,3 +2134,6 @@
 @media(max-width:700px), (pointer:coarse) and (orientation:landscape){
   .player-video-shell.episode-content .player-volume-wrap{display:none!important}
 }
+
+/* FILMY — respeitar ocultação dos filtros na tela Ao Vivo, inclusive no mobile */
+.content-area .section-heading .view-tools[hidden]{display:none!important;}
