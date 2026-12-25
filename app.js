@@ -138,7 +138,9 @@
         console.warn("Falha ao consultar cache; buscando o arquivo na rede.", error);
       }
     }
-    const response = await fetch(ROOT + path, { cache: options.fresh ? "no-store" : "force-cache" });
+    const requestUrl = new URL(path, ROOT);
+    requestUrl.searchParams.set("v", cacheVersion);
+    const response = await fetch(requestUrl.href, { cache: options.fresh ? "no-store" : "force-cache" });
     if (!response.ok) throw new Error("Falha ao carregar " + path + " (" + response.status + ")");
     let text;
     if (path.endsWith(".gz")) {
