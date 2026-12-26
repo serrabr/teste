@@ -446,9 +446,10 @@
         if(!line)continue;
         // Ignora cabeçalhos de categoria e usa apenas a sequência global dos títulos.
         // O ano escrito no arquivo não participa da classificação.
-        const movie=line.match(/^(.+?)\s+\(\d{4}\)\s*$/);
-        if(!movie)continue;
-        const title=movie[1].trim(),key=movieEvaluationKey(title);
+        // Linhas numeradas são cabeçalhos; as demais são títulos.
+        if(/^\d+\.\s+/.test(line))continue;
+        const title=line.replace(/\s+\(\d{4}\)\s*$/,"").trim();
+        const key=movieEvaluationKey(title);
         if(!key||rank.has(key))continue;
         rank.set(key,{order:++order,title});
       }
