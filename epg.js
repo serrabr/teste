@@ -99,15 +99,49 @@
     }
   }
 
-  async function readFeedText(bytes) {
-    const header = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
-    const isGzip = header.length === 2 && header[0] === 0x1f && header[1] === 0x8b;
-    if (!isGzip) return new TextDecoder("utf-8").decode(bytes);
-    if (typeof DecompressionStream !== "function") {
-      throw new Error("Este navegador não oferece suporte à leitura do XMLTV compactado.");
+  let pakoPromise = null;
+
+  function loadPako() {
+    if (window.pako?.ungzip) return Promise.resolve(window.pako);
+    if (!pakoPromise) {
+      pakoPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/pako@3.0.3/dist/pako.min.js";
+        script.async = true;
+        script.onload = () => {
+          if (window.pako?.ungzip) resolve(window.pako);
+          else {
+            pakoPromise = null;
+            reject(new Error("O descompressor alternativo do EPG não ficou disponível."));
+          }
+        };
+        script.onerror = () => {
+          pakoPromise = null;
+          reject(new Error("Não foi possível carregar o descompressor alternativo do EPG."));
+        };
+        document.head.appendChild(script);
+      });
     }
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return new Response(stream).text();
+    return pakoPromise;
+  }
+
+  async function readFeedText(bytes) {
+    const input = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const isGzip = input.length >= 2 && input[0] === 0x1f && input[1] === 0x8b;
+    if (!isGzip) return new TextDecoder("utf-8").decode(input);
+
+    if (typeof DecompressionStream === "function") {
+      try {
+        const stream = new Blob([input]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(stream).text();
+      } catch (error) {
+        console.warn("Descompressão nativa do EPG indisponível; usando alternativa.", error);
+      }
+    }
+
+    const pako = await loadPako();
+    const inflated = pako.ungzip(input);
+    return new TextDecoder("utf-8").decode(inflated);
   }
 
   function loadMap() {
@@ -240,7 +274,17 @@
     return formatTime(program.start) + "–" + formatTime(program.stop);
   }
 
+  function setPlayerProgramTitle(title) {
+    const overlay = document.getElementById("live-video-program-overlay");
+    const label = document.getElementById("live-video-program-name");
+    if (!overlay || !label) return;
+    const value = String(title || "").trim();
+    label.textContent = value;
+    overlay.hidden = !value;
+  }
+
   function renderMessage(message) {
+    setPlayerProgramTitle("");
     if (!guideContainer || !guideContainer.isConnected) return;
     guideContainer.innerHTML =
       '<div class="live-epg-bar live-epg-status">' +
@@ -265,7 +309,7 @@
       return;
     }
     if (loadError) {
-      renderMessage("EPG indisponível");
+      renderMessage("EPG indisponível: " + loadError);
       return;
     }
     if (!activePrograms.length) {
@@ -280,6 +324,7 @@
       return;
     }
 
+    setPlayerProgramTitle(current.title);
     const progress = Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100));
     guideContainer.innerHTML =
       '<div class="live-epg-bar">' +
