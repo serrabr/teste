@@ -993,6 +993,96 @@
       "name": "SBT São Luís Maranhão",
       "status": "pending",
       "reason": "Ainda não foi encontrada uma programação específica para São Luís."
+    },
+    "24h-animes": {
+      "name": "24H Animes",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-chaves": {
+      "name": "24H Chaves",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-dragon-ball": {
+      "name": "24H Dragon Ball",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-dragon-ball-super": {
+      "name": "24H Dragon Ball Super",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-dragon-ball-z": {
+      "name": "24H Dragon Ball Z",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-friends": {
+      "name": "24H Friends",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-game-of-thrones": {
+      "name": "24H Game of Thrones",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-harry-potter": {
+      "name": "24H Harry Potter",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-naruto-classico": {
+      "name": "24H Naruto Clássico",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-os-simpsons": {
+      "name": "24H Os Simpsons",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-pica-pau": {
+      "name": "24H Pica Pau",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-todas-as-flores": {
+      "name": "24H Todas as Flores",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-todo-mundo-odeia-o-cris": {
+      "name": "24H Todo Mundo Odeia o Cris",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-top-movies-2025": {
+      "name": "24H Top Movies 2025",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-velozes-e-furiosos": {
+      "name": "24H Velozes e Furiosos",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-vencedores-do-oscar": {
+      "name": "24H Vencedores do Oscar",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "24h-vikings": {
+      "name": "24H Vikings",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
+    },
+    "masterchef": {
+      "name": "MasterChef",
+      "status": "not-applicable",
+      "reason": "Canal temático de reprodução contínua. Não há uma grade linear confiável publicada para exibir."
     }
   }
 }
