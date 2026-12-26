@@ -33,13 +33,9 @@ jobs:
       - name: Baixar feed EPG para hospedagem local
         run: |
           mkdir -p .cache public
-          if ! curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 \\
-            "https://cdn.jsdelivr.net/gh/vinnyoliveira/epg-br@main/epg-lite.xml.gz" \\
-            -o .cache/epg-lite.xml.gz; then
+          if ! curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 "https://cdn.jsdelivr.net/gh/vinnyoliveira/epg-br@main/epg-lite.xml.gz" -o .cache/epg-lite.xml.gz; then
             echo "CDN principal indisponível; tentando a origem do EPG."
-            curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 \\
-              "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz" \\
-              -o .cache/epg-lite.xml.gz
+            curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz" -o .cache/epg-lite.xml.gz
           fi
           gzip -t .cache/epg-lite.xml.gz
           cp .cache/epg-lite.xml.gz public/epg-lite.xml.gz
