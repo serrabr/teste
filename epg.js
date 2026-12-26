@@ -12,7 +12,7 @@
   let mapData = null;
   let dbPromise = null;
   let feedPromise = null;
-  let programmesById = null;
+  let programmesById = new Map();
   let guideContainer = null;
   let refreshTimer = null;
   let activeChannel = null;
@@ -172,48 +172,46 @@
     return utc - offset * 60 * 1000;
   }
 
-  function parseFeed(xml) {
-    const wantedIds = new Set(Object.values(mapData.channels).map(item => item.xmltvId));
-    const output = new Map();
+  function parseFeed(xml, wantedId) {
+    const output = [];
     const expression = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
     let match;
     while ((match = expression.exec(xml))) {
       const attributes = match[1];
       const id = xmlAttribute(attributes, "channel");
-      if (!wantedIds.has(id)) continue;
+      if (id !== wantedId) continue;
       const start = parseXmltvDate(xmlAttribute(attributes, "start"));
       const stop = parseXmltvDate(xmlAttribute(attributes, "stop"));
       if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start) continue;
       const body = match[2];
       const title = xmlText(body, "title");
       if (!title) continue;
-      const item = {
+      output.push({
         start,
         stop,
         title,
         subtitle: xmlText(body, "sub-title"),
         description: xmlText(body, "desc"),
         category: xmlText(body, "category")
-      };
-      if (!output.has(id)) output.set(id, []);
-      output.get(id).push(item);
+      });
     }
-    for (const list of output.values()) list.sort((a, b) => a.start - b.start);
+    output.sort((a, b) => a.start - b.start);
     return output;
   }
 
-  async function ensureProgrammes() {
-    if (programmesById) return programmesById;
+  async function ensureProgrammes(xmltvId) {
+    if (programmesById.has(xmltvId)) return programmesById.get(xmltvId);
     if (!feedPromise) {
       feedPromise = (async () => {
         const bytes = await getCompressedFeed();
-        const xml = await readFeedText(bytes);
-        return parseFeed(xml);
+        return readFeedText(bytes);
       })();
     }
     try {
-      programmesById = await feedPromise;
-      return programmesById;
+      const xml = await feedPromise;
+      const programmes = parseFeed(xml, xmltvId);
+      programmesById.set(xmltvId, programmes);
+      return programmes;
     } catch (error) {
       feedPromise = null;
       throw error;
@@ -246,7 +244,6 @@
     if (!guideContainer || !guideContainer.isConnected) return;
     guideContainer.innerHTML =
       '<div class="live-epg-bar live-epg-status">' +
-      '<span class="live-epg-label">AGORA</span>' +
       '<strong class="live-epg-status-text">' + escapeHtml(message) + '</strong>' +
       '</div>';
   }
@@ -286,7 +283,6 @@
     const progress = Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100));
     guideContainer.innerHTML =
       '<div class="live-epg-bar">' +
-      '<span class="live-epg-label">AGORA</span>' +
       '<div class="live-epg-main">' +
       '<strong class="live-epg-title" title="' + escapeHtml(current.title) + '">' + escapeHtml(current.title) + '</strong>' +
       '<div class="live-epg-track" aria-label="Progresso do programa"><span style="width:' + progress.toFixed(2) + '%"></span></div>' +
@@ -337,9 +333,9 @@
         return;
       }
       renderGuide();
-      const feed = await ensureProgrammes();
+      const programmes = await ensureProgrammes(activeMapping.xmltvId);
       if (token !== activeToken) return;
-      activePrograms = feed.get(activeMapping.xmltvId) || [];
+      activePrograms = programmes;
       loading = false;
       renderGuide();
     } catch (error) {
