@@ -242,96 +242,57 @@
     return formatTime(program.start) + "–" + formatTime(program.stop);
   }
 
-  function renderMessage(status, title, description) {
+  function renderMessage(message) {
     if (!guideContainer || !guideContainer.isConnected) return;
     guideContainer.innerHTML =
-      '<div class="live-guide-header"><div><span class="live-guide-kicker">GUIA DE PROGRAMAÇÃO</span>' +
-      '<strong>' + escapeHtml(activeChannel?.title || "Programação do canal") + '</strong></div>' +
-      '<span class="live-guide-badge">' + escapeHtml(status) + '</span></div>' +
-      '<div class="live-guide-message"><strong>' + escapeHtml(title) + '</strong><p>' +
-      escapeHtml(description) + '</p></div>';
+      '<div class="live-epg-bar live-epg-status">' +
+      '<span class="live-epg-label">AGORA</span>' +
+      '<strong class="live-epg-status-text">' + escapeHtml(message) + '</strong>' +
+      '</div>';
   }
 
   function renderGuide() {
     if (!guideContainer || !guideContainer.isConnected) return;
     if (!activeChannel) {
-      guideContainer.innerHTML =
-        '<div class="live-guide-header"><div><span class="live-guide-kicker">GUIA DE PROGRAMAÇÃO</span>' +
-        '<strong>Consulte a programação do canal</strong></div><span class="live-guide-badge">EPG</span></div>' +
-        '<div class="live-guide-message"><strong>Escolha um canal</strong><p>A programação atual e os próximos horários aparecerão aqui, sem interferir no player.</p></div>';
+      renderMessage("Selecione um canal");
       return;
     }
     if (!activeMapping) {
       const pending = mapData?.unavailable?.[activeChannel.id];
       const notApplicable = pending?.status === "not-applicable";
-      renderMessage(
-        notApplicable ? "SEM GRADE LINEAR" : pending ? "EM VALIDAÇÃO" : "SEM EPG",
-        notApplicable ? "Este canal não possui grade linear" : pending ? "Associação ainda não aprovada" : "Programação não disponível",
-        pending?.reason || "Ainda não existe uma correspondência confiável para este canal. A transmissão continua funcionando normalmente."
-      );
+      renderMessage(notApplicable ? "Sem grade linear" : pending ? "Em validação" : "Sem EPG");
       return;
     }
     if (loading) {
-      renderMessage("CARREGANDO", "Consultando a programação", "A grade será armazenada em cache para reduzir os próximos carregamentos.");
+      renderMessage("Carregando programação…");
       return;
     }
     if (loadError) {
-      renderMessage("INDISPONÍVEL", "Não foi possível consultar o EPG", loadError);
+      renderMessage("EPG indisponível");
       return;
     }
     if (!activePrograms.length) {
-      renderMessage("EPG DISPONÍVEL", "Grade ainda não publicada", "A fonte reconhece o canal, mas não publicou programas na janela consultada.");
+      renderMessage("Grade não publicada");
       return;
     }
 
     const now = Date.now();
     const current = activePrograms.find(item => item.start <= now && item.stop > now) || null;
-    const next = activePrograms.find(item => item.start > now) || null;
-    const progress = current ? Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100)) : 0;
-    const todayKey = dayKey(now);
-    const days = [...new Set(activePrograms.map(item => dayKey(item.start)))].sort();
-    if (!days.includes(selectedDay)) selectedDay = days.includes(todayKey) ? todayKey : days[0];
-    const dayPrograms = activePrograms.filter(item => dayKey(item.start) === selectedDay);
-    const nowMarkup = current
-      ? '<div class="live-guide-now"><div class="live-guide-program-heading"><span class="live-guide-onair">AGORA</span>' +
-        '<time>' + escapeHtml(formatRange(current)) + '</time></div><h4>' + escapeHtml(current.title) + '</h4>' +
-        (current.description ? '<p>' + escapeHtml(current.description) + '</p>' : '') +
-        '<div class="live-guide-progress"><span style="width:' + progress.toFixed(2) + '%"></span></div></div>'
-      : '<div class="live-guide-now live-guide-no-current"><span class="live-guide-onair">AGORA</span>' +
-        '<h4>Sem programa previsto neste horário</h4><p>A fonte não informa uma atração em exibição neste momento.</p></div>';
-    const nextMarkup = next
-      ? '<div class="live-guide-next"><span>PRÓXIMO</span><strong>' + escapeHtml(next.title) +
-        '</strong><time>' + escapeHtml(formatRange(next)) + '</time></div>'
-      : '<div class="live-guide-next"><span>PRÓXIMO</span><strong>Não informado na grade disponível</strong></div>';
-    const dayButtons = days.map(key =>
-      '<button type="button" class="live-guide-day' + (key === selectedDay ? ' active' : '') +
-      '" data-epg-day="' + key + '">' + escapeHtml(dayLabel(key, todayKey)) + '</button>'
-    ).join("");
-    const schedule = dayPrograms.map(item => {
-      const isCurrent = item.start <= now && item.stop > now;
-      return '<div class="live-guide-row' + (isCurrent ? ' current' : '') + '">' +
-        '<time>' + escapeHtml(formatTime(item.start)) + '</time><div class="live-guide-row-copy">' +
-        '<strong>' + escapeHtml(item.title) + '</strong>' +
-        (item.subtitle ? '<small>' + escapeHtml(item.subtitle) + '</small>' : '') +
-        '</div><span class="live-guide-row-state">' + (isCurrent ? "Agora" : escapeHtml(formatTime(item.stop))) + '</span></div>';
-    }).join("");
+    if (!current) {
+      renderMessage("Sem programa neste horário");
+      return;
+    }
 
+    const progress = Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100));
     guideContainer.innerHTML =
-      '<div class="live-guide-header"><div><span class="live-guide-kicker">GUIA DE PROGRAMAÇÃO</span>' +
-      '<strong>' + escapeHtml(activeMapping.name || activeChannel.title) + '</strong></div>' +
-      '<span class="live-guide-badge available">EPG DISPONÍVEL</span></div>' +
-      '<div class="live-guide-highlights">' + nowMarkup + nextMarkup + '</div>' +
-      '<div class="live-guide-schedule-head"><strong>Programação</strong><span>' + dayPrograms.length + ' programas</span></div>' +
-      '<div class="live-guide-days">' + dayButtons + '</div>' +
-      '<div class="live-guide-schedule">' + (schedule || '<p class="live-guide-empty-day">Nenhum programa publicado para esta data.</p>') + '</div>' +
-      '<p class="live-guide-source">Fonte: EPG Brasil · horários no fuso local do navegador.</p>';
-
-    guideContainer.querySelectorAll("[data-epg-day]").forEach(button => {
-      button.addEventListener("click", () => {
-        selectedDay = button.dataset.epgDay;
-        renderGuide();
-      });
-    });
+      '<div class="live-epg-bar">' +
+      '<span class="live-epg-label">AGORA</span>' +
+      '<div class="live-epg-main">' +
+      '<strong class="live-epg-title" title="' + escapeHtml(current.title) + '">' + escapeHtml(current.title) + '</strong>' +
+      '<div class="live-epg-track" aria-label="Progresso do programa"><span style="width:' + progress.toFixed(2) + '%"></span></div>' +
+      '</div>' +
+      '<time class="live-epg-times">' + escapeHtml(formatTime(current.start)) + '–' + escapeHtml(formatTime(current.stop)) + '</time>' +
+      '</div>';
   }
 
   function mount(container) {
