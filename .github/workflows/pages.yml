@@ -25,12 +25,13 @@ jobs:
       - name: Validar JavaScript
         run: |
           node --check app.js
+          node --check epg.js
           node --check catalog-worker.js
           node --check scripts/build-catalog.mjs
       - name: Preparar arquivos do site
         run: |
           mkdir -p public
-          cp index.html styles.css app.js catalog-worker.js public/
+          cp index.html styles.css app.js epg.js epg-map.json catalog-worker.js public/
           cp -R "Logo Filmes 2026" public/
           cp -R "Logo Series 2026" "Logo Novelas" public/
           node scripts/build-catalog.mjs
