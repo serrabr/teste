@@ -436,7 +436,7 @@
   }
   async function loadMovieEvaluation(){
     try{
-      const response=await fetch(ROOT+"Avalia%C3%A7%C3%A3ocategoria.txt");
+      const response=await fetch(new URL("./Avalia%C3%A7%C3%A3ocategoria.txt",document.baseURI));
       if(!response.ok)throw new Error("Arquivo Avaliaçãocategoria.txt indisponível");
       const text=(await response.text()).replace(/^\uFEFF/,"");
       const rank=new Map(),categoryRanks=new Map(),categoryOrder=new Map();
