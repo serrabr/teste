@@ -6,7 +6,7 @@
   const CACHE_STORE = "feeds";
   const CACHE_KEY = "epg-lite-gzip-v1";
   const CACHE_TTL = 4 * 60 * 60 * 1000;
-  const FEED_FALLBACK_URL = "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz";
+  const FEED_URL = "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz";
 
   let mapPromise = null;
   let mapData = null;
@@ -74,11 +74,7 @@
         transaction.oncomplete = resolve;
         transaction.onerror = resolve;
         transaction.onabort = resolve;
-        transaction.objectStore(CACHE_STORE).put({
-          key: CACHE_KEY,
-          savedAt: Date.now(),
-          bytes
-        });
+        transaction.objectStore(CACHE_STORE).put({ key: CACHE_KEY, savedAt: Date.now(), bytes });
       } catch {
         resolve();
       }
@@ -90,13 +86,8 @@
     if (cached?.bytes && Date.now() - Number(cached.savedAt || 0) < CACHE_TTL) {
       return cached.bytes;
     }
-
     try {
-      const response = await fetch(FEED_FALLBACK_URL, {
-        mode: "cors",
-        credentials: "omit",
-        cache: "no-cache"
-      });
+      const response = await fetch(FEED_URL, { mode: "cors", credentials: "omit", cache: "no-cache" });
       if (!response.ok) throw new Error("O servidor do EPG respondeu com HTTP " + response.status + ".");
       const bytes = await response.arrayBuffer();
       if (!bytes.byteLength) throw new Error("O arquivo XMLTV recebido está vazio.");
@@ -147,8 +138,8 @@
 
   function decodeXml(value) {
     return String(value || "")
-      .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
-      .replace(/&(#x[0-9a-f]+|#\\d+|amp|lt|gt|quot|apos);/gi, (full, entity) => {
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+      .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (full, entity) => {
         const lower = entity.toLowerCase();
         if (lower === "amp") return "&";
         if (lower === "lt") return "<";
@@ -156,12 +147,8 @@
         if (lower === "quot") return '"';
         if (lower === "apos") return "'";
         try {
-          const code = lower.startsWith("#x")
-            ? parseInt(lower.slice(2), 16)
-            : parseInt(lower.slice(1), 10);
-          return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
-            ? String.fromCodePoint(code)
-            : full;
+          const code = lower.startsWith("#x") ? parseInt(lower.slice(2), 16) : parseInt(lower.slice(1), 10);
+          return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : full;
         } catch {
           return full;
         }
@@ -170,11 +157,11 @@
 
   function xmlText(block, tag) {
     const match = String(block || "").match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i"));
-    return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim()) : "";
+    return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
   }
 
   function parseXmltvDate(value) {
-    const match = String(value || "").trim().match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(?:\\s*([+-])(\\d{2})(\\d{2}))?/);
+    const match = String(value || "").trim().match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?/);
     if (!match) return NaN;
     const utc = Date.UTC(
       Number(match[1]), Number(match[2]) - 1, Number(match[3]),
@@ -188,7 +175,7 @@
   function parseFeed(xml) {
     const wantedIds = new Set(Object.values(mapData.channels).map(item => item.xmltvId));
     const output = new Map();
-    const expression = /<programme\\b([^>]*)>([\\s\\S]*?)<\\/programme>/gi;
+    const expression = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
     let match;
     while ((match = expression.exec(xml))) {
       const attributes = match[1];
@@ -234,18 +221,12 @@
   }
 
   function formatTime(timestamp) {
-    return new Intl.DateTimeFormat("pt-BR", {
-      hour: "2-digit", minute: "2-digit"
-    }).format(new Date(timestamp));
+    return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(timestamp));
   }
 
   function dayKey(timestamp) {
     const date = new Date(timestamp);
-    return [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, "0"),
-      String(date.getDate()).padStart(2, "0")
-    ].join("-");
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
   }
 
   function dayLabel(key, todayKey) {
@@ -254,9 +235,7 @@
     const difference = Math.round((date - today) / 86400000);
     if (difference === 0) return "Hoje";
     if (difference === 1) return "Amanhã";
-    return new Intl.DateTimeFormat("pt-BR", {
-      weekday: "short", day: "2-digit", month: "2-digit"
-    }).format(date);
+    return new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).format(date);
   }
 
   function formatRange(program) {
@@ -308,9 +287,7 @@
     const now = Date.now();
     const current = activePrograms.find(item => item.start <= now && item.stop > now) || null;
     const next = activePrograms.find(item => item.start > now) || null;
-    const progress = current
-      ? Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100))
-      : 0;
+    const progress = current ? Math.max(0, Math.min(100, ((now - current.start) / (current.stop - current.start)) * 100)) : 0;
     const todayKey = dayKey(now);
     const days = [...new Set(activePrograms.map(item => dayKey(item.start)))].sort();
     if (!days.includes(selectedDay)) selectedDay = days.includes(todayKey) ? todayKey : days[0];
