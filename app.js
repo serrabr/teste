@@ -438,13 +438,13 @@
     try{
       const response=await fetch(ROOT+"Avalia%C3%A7%C3%A3ocategoria.txt");
       if(!response.ok)throw new Error("Arquivo Avaliaçãocategoria.txt indisponível");
-      const text=(await response.text()).replace(/^\\uFEFF/,"");
+      const text=(await response.text()).replace(/^\uFEFF/,"");
       const rank=new Map(),categoryRanks=new Map(),categoryOrder=new Map();
       let currentCategory="",globalOrder=0;
-      for(const rawLine of text.split(/\\r?\\n/)){
+      for(const rawLine of text.split(/\r?\n/)){
         const line=rawLine.trim();
         if(!line)continue;
-        const heading=line.match(/^(\\d+)\\.\\s+(.+)$/);
+        const heading=line.match(/^(\d+)\.\s+(.+)$/);
         if(heading&&heading[2]===heading[2].toLocaleUpperCase("pt-BR")){
           currentCategory=heading[2].trim();
           const categoryKey=norm(currentCategory);
@@ -454,7 +454,7 @@
           continue;
         }
         if(!currentCategory)continue;
-        const movie=line.match(/^(.+?)\\s+\\((\\d{4})\\)\\s*$/);
+        const movie=line.match(/^(.+?)\s+\((\d{4})\)\s*$/);
         if(!movie)continue;
         const title=movie[1].trim(),year=Number(movie[2]),key=movieEvaluationKey(title);
         if(!key)continue;
