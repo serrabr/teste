@@ -431,6 +431,9 @@
   function evaluationKey(title){
     return norm(String(title||"").replace(/\s*\(\d{4}\)\s*$/,"").replace(/\s*,?\s*\d{4}\s*$/,""));
   }
+  function movieEvaluationKey(title){
+    return movieMatchKey(String(title||""));
+  }
   async function loadMovieEvaluation(){
     try{
       const response=await fetch(ROOT+"Avaliação.txt");
@@ -440,7 +443,7 @@
         const match=line.match(/^\s*(\d+)\.\s*(.+),\s*(\d{4})\s*$/);
         if(!match)continue;
         const order=Number(match[1]),title=match[2].trim(),year=Number(match[3]);
-        const key=evaluationKey(title);
+        const key=movieEvaluationKey(title);
         if(key&&!rank.has(key))rank.set(key,{year,order,title});
       }
       state.movieEvaluation=rank;
@@ -515,7 +518,7 @@
     const meta=metadata(item,false);
     const candidates=[item.title,item.base,meta.entry,meta.title];
     for(const title of candidates){
-      const rank=state.movieEvaluation.get(evaluationKey(title));
+      const rank=state.movieEvaluation.get(movieEvaluationKey(title));
       if(rank)return rank;
     }
     return null;
