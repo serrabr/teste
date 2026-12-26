@@ -924,7 +924,9 @@
     const cycleLength=Math.ceil(items.length/batchSize);
     const cycleDay=categoryRotationDay()%cycleLength;
     const start=cycleDay*batchSize;
-    return items.slice(start,start+batchSize);
+    // Completa o último bloco continuando do início da categoria.
+    // Assim, categorias com 10 ou 23 títulos também exibem 8 cards.
+    return Array.from({length:batchSize},(_,offset)=>items[(start+offset)%items.length]);
   }
   function showShelves(items,isSeries){
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
