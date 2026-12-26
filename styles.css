@@ -2139,7 +2139,7 @@
 .content-area .section-heading .view-tools[hidden]{display:none!important;}
 
 
-/* FILMY — barra compacta Agora no player de Ao Vivo */
+/* FILMY — barra compacta do EPG integrada ao player Ao Vivo */
 .live-player-heading{min-width:0}
 .live-player-heading #live-player-title{
   flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -2162,29 +2162,27 @@
   border:0;border-radius:8px;background:transparent;color:#f4eeea;
 }
 .live-epg-bar{
-  display:flex;align-items:center;gap:10px;min-width:0;min-height:42px;
-  padding:6px 10px;border:1px solid rgba(255,255,255,.13);
-  border-radius:9px;background:linear-gradient(145deg,rgba(40,34,32,.98),rgba(24,20,19,.98));
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:9px;min-width:0;min-height:40px;padding:6px 10px;
+  border:1px solid rgba(255,255,255,.13);border-radius:9px;
+  background:linear-gradient(145deg,rgba(40,34,32,.98),rgba(24,20,19,.98));
   color:#f4eeea;
 }
-.live-epg-label{
-  flex:0 0 auto;color:#e9bd67;font:800 8px 'DM Sans',sans-serif;
-  letter-spacing:1px;white-space:nowrap;
-}
-.live-epg-main{display:grid;flex:1 1 auto;gap:5px;min-width:0}
+.live-epg-main{display:grid;grid-column:1;gap:5px;min-width:0;width:100%}
 .live-epg-title{
   display:block;overflow:hidden;color:#fff;font:700 10px Manrope,sans-serif;
   line-height:1.2;text-overflow:ellipsis;white-space:nowrap;
 }
 .live-epg-track{
-  width:100%;height:3px;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.16);
+  display:block;width:100%;height:3px;overflow:hidden;
+  border-radius:4px;background:rgba(255,255,255,.16);
 }
 .live-epg-track span{display:block;height:100%;border-radius:4px;background:#e9b84b}
 .live-epg-times{
-  flex:0 0 auto;color:#bdb3ae;font:600 9px 'DM Sans',sans-serif;
+  grid-column:2;flex:0 0 auto;color:#bdb3ae;font:600 9px 'DM Sans',sans-serif;
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-.live-epg-status{min-height:38px}
+.live-epg-status{display:flex;align-items:center;min-height:38px}
 .live-epg-status-text{
   overflow:hidden;color:#d4cbc6;font:600 10px 'DM Sans',sans-serif;
   text-overflow:ellipsis;white-space:nowrap;
@@ -2193,12 +2191,16 @@
   .live-player-heading{gap:7px}
   .live-channel-position{font-size:9px}
   .live-navigation{
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    display:flex!important;flex-wrap:wrap;align-items:stretch;
     gap:8px;margin:10px 1px 2px;
   }
-  .live-navigation #live-previous{grid-column:1;grid-row:1}
-  .live-navigation #live-next{grid-column:2;grid-row:1}
-  .live-navigation #live-guide{grid-column:1/-1;grid-row:2}
+  .live-navigation #live-previous,
+  .live-navigation #live-next{
+    order:1;flex:1 1 calc(50% - 4px);width:calc(50% - 4px);min-width:0;
+  }
+  .live-navigation #live-guide{
+    order:2;display:block!important;flex:1 0 100%;width:100%;min-width:100%;
+  }
   .live-navigation .episode-nav{min-height:40px;padding:8px 9px;font-size:9px}
   .live-epg-bar{min-height:42px;padding:7px 9px;gap:8px}
   .live-epg-title{font-size:10px}
