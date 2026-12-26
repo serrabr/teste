@@ -1,0 +1,998 @@
+{
+  "version": "20261225-epgbr-1",
+  "source": "EPG Brasil",
+  "feedUrl": "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz",
+  "feedGeneratedAt": "2026-12-25T21:09:09+00:00",
+  "format": "XMLTV gzip",
+  "channels": {
+    "band": {
+      "xmltvId": "Band.br",
+      "name": "Band",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "band-amazonas": {
+      "xmltvId": "BandAmazonas.br",
+      "name": "Band Amazonas",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "band-bahia": {
+      "xmltvId": "BandBahia.br",
+      "name": "Band Bahia",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "band-campinas": {
+      "xmltvId": "BandCampinas.br",
+      "name": "Band Campinas",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "band-rn": {
+      "xmltvId": "BandRn.br",
+      "name": "Band RN",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "band-rs": {
+      "xmltvId": "BandRS.br",
+      "name": "Band RS",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "canal-educacao": {
+      "xmltvId": "CanalEducacao.br",
+      "name": "Canal Educacao",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "canal-gov": {
+      "xmltvId": "CanalGov.br",
+      "name": "Canal Gov",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "cancao-nova": {
+      "xmltvId": "TVCancaoNova.br",
+      "name": "Canção Nova",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "chef-tv": {
+      "xmltvId": "ChefTV.br",
+      "name": "Chef TV",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-mg": {
+      "xmltvId": "TVGloboMinas.br",
+      "name": "Globo MG",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-rbs-tv-cruz-alta": {
+      "xmltvId": "GloboRbsTvCruzAlta.br",
+      "name": "Globo RBS TV Cruz Alta",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-rj": {
+      "xmltvId": "TVGloboRiodeJaneiro.br",
+      "name": "Globo RJ",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-sp": {
+      "xmltvId": "TVGloboSaoPaulo.br",
+      "name": "Globo SP",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-tv-anhanguera-palmas": {
+      "xmltvId": "GloboTvAnhangueraPalmas.br",
+      "name": "Globo TV Anhanguera Palmas",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "globo-tv-liberal-belem": {
+      "xmltvId": "GloboTvLiberalBelem.br",
+      "name": "Globo TV Liberal Belém",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "rai-italia": {
+      "xmltvId": "RaiItalia.br",
+      "name": "RAI Italia",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "record": {
+      "xmltvId": "Record.br",
+      "name": "Record",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "record-belem": {
+      "xmltvId": "RecordTVBelem.br",
+      "name": "Record Belém",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "record-rs": {
+      "xmltvId": "RecordRS.br",
+      "name": "Record RS",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "rede-brasil": {
+      "xmltvId": "RedeBrasil.br",
+      "name": "Rede Brasil",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "rede-familia": {
+      "xmltvId": "RedeFamilia.br",
+      "name": "Rede Família",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "rede-minas": {
+      "xmltvId": "RedeMinas.br",
+      "name": "Rede Minas",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "rede-vida": {
+      "xmltvId": "RedeVida.br",
+      "name": "Rede Vida",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "redetv": {
+      "xmltvId": "RedeTV.br",
+      "name": "RedeTV!",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "sbt": {
+      "xmltvId": "SBTNacional.br",
+      "name": "SBT",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "sbt-amazonas": {
+      "xmltvId": "SbtAmazonas.br",
+      "name": "SBT Amazonas",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "sbt-rj": {
+      "xmltvId": "SbtRj.br",
+      "name": "SBT RJ",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "sbt-rs": {
+      "xmltvId": "SbtRs.br",
+      "name": "SBT RS",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-aparecida": {
+      "xmltvId": "TVAparecida.br",
+      "name": "TV Aparecida",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-brasil": {
+      "xmltvId": "TVBrasil.br",
+      "name": "TV Brasil",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-brasil-2": {
+      "xmltvId": "TVBrasil2.br",
+      "name": "TV Brasil 2",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-camara": {
+      "xmltvId": "TVCamara.br",
+      "name": "TV Câmara",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-escola": {
+      "xmltvId": "TVEscola.br",
+      "name": "TV Escola",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-gazeta": {
+      "xmltvId": "TVGazeta.br",
+      "name": "TV Gazeta",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-justica": {
+      "xmltvId": "TVJustica.br",
+      "name": "TV Justiça",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tv-senado": {
+      "xmltvId": "TVSenado.br",
+      "name": "TV Senado",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tve": {
+      "xmltvId": "Tve.br",
+      "name": "TVE",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "tve-bahia": {
+      "xmltvId": "TVEBahia.br",
+      "name": "TVE Bahia",
+      "category": "TV Aberta",
+      "status": "available"
+    },
+    "amc": {
+      "xmltvId": "Amc.br",
+      "name": "AMC",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "axn": {
+      "xmltvId": "AXN.br",
+      "name": "AXN",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "canal-brasil": {
+      "xmltvId": "CanalBrasil.br",
+      "name": "Canal Brasil",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "cinemax": {
+      "xmltvId": "Cinemax.br",
+      "name": "Cinemax",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "film-arts": {
+      "xmltvId": "FilmArts.br",
+      "name": "Film & Arts",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "globoplay-novelas": {
+      "xmltvId": "GloboplayNovelas.br",
+      "name": "Globoplay Novelas",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hallo-movies": {
+      "xmltvId": "HalloMoviesPlus.br",
+      "name": "Hallo Movies",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hallo-series": {
+      "xmltvId": "HalloSeriesPlus.br",
+      "name": "Hallo Series",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo": {
+      "xmltvId": "HBO.br",
+      "name": "HBO",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-family": {
+      "xmltvId": "HBOFamily.br",
+      "name": "HBO Family",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-mundi": {
+      "xmltvId": "HBOMundi.br",
+      "name": "HBO Mundi",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-plus": {
+      "xmltvId": "HBOPlus.br",
+      "name": "HBO Plus",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-pop": {
+      "xmltvId": "HBOPop.br",
+      "name": "HBO Pop",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-signature": {
+      "xmltvId": "HBOSignature.br",
+      "name": "HBO Signature",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo-xtreme": {
+      "xmltvId": "HBOXtreme.br",
+      "name": "HBO Xtreme",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "hbo2": {
+      "xmltvId": "HBO2.br",
+      "name": "HBO2",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "lifetime": {
+      "xmltvId": "Lifetime.br",
+      "name": "Lifetime",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "megapix": {
+      "xmltvId": "Megapix.br",
+      "name": "Megapix",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "prime-box-brazil": {
+      "xmltvId": "PrimeBoxBrazil.br",
+      "name": "Prime Box Brazil",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "sony-channel": {
+      "xmltvId": "SonyChannel.br",
+      "name": "Sony Channel",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "sony-movies": {
+      "xmltvId": "SonyMovies.br",
+      "name": "Sony Movies",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "space": {
+      "xmltvId": "Space.br",
+      "name": "Space",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "studio-universal": {
+      "xmltvId": "StudioUniversal.br",
+      "name": "Studio Universal",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "tcm": {
+      "xmltvId": "Tcm.br",
+      "name": "TCM",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-action": {
+      "xmltvId": "TelecineAction.br",
+      "name": "Telecine Action",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-cult": {
+      "xmltvId": "TelecineCult.br",
+      "name": "Telecine Cult",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-fun": {
+      "xmltvId": "TelecineFun.br",
+      "name": "Telecine Fun",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-pipoca": {
+      "xmltvId": "TelecinePipoca.br",
+      "name": "Telecine Pipoca",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-premium": {
+      "xmltvId": "TelecinePremium.br",
+      "name": "Telecine Premium",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "telecine-touch": {
+      "xmltvId": "TelecineTouch.br",
+      "name": "Telecine Touch",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "tnt": {
+      "xmltvId": "Tnt.br",
+      "name": "TNT",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "tnt-novelas": {
+      "xmltvId": "TntNovelas.br",
+      "name": "TNT Novelas",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "tnt-series": {
+      "xmltvId": "TntSeries.br",
+      "name": "TNT Séries",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "universal-tv": {
+      "xmltvId": "TVUniversal.br",
+      "name": "Universal TV",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "usa-network": {
+      "xmltvId": "UsaNetwork.br",
+      "name": "USA Network",
+      "category": "Filmes",
+      "status": "available"
+    },
+    "combate": {
+      "xmltvId": "Combate.br",
+      "name": "Combate",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "espn": {
+      "xmltvId": "ESPN.br",
+      "name": "ESPN",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "espn-2": {
+      "xmltvId": "Espn2.br",
+      "name": "ESPN 2",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "espn-4": {
+      "xmltvId": "ESPN4.br",
+      "name": "ESPN 4",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "espn-5": {
+      "xmltvId": "Espn5.br",
+      "name": "ESPN 5",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "espn-6": {
+      "xmltvId": "Espn6.br",
+      "name": "ESPN 6",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "fish-tv": {
+      "xmltvId": "FishTV.br",
+      "name": "Fish TV",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "ge-tv": {
+      "xmltvId": "geTV.br",
+      "name": "GE TV",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "premiere-clubes": {
+      "xmltvId": "PremiereClubes.br",
+      "name": "Premiere Clubes",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportv": {
+      "xmltvId": "SporTV.br",
+      "name": "SporTV",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportv-2": {
+      "xmltvId": "SporTV2.br",
+      "name": "SporTV 2",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportv-3": {
+      "xmltvId": "SporTV3.br",
+      "name": "SporTV 3",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportynet": {
+      "xmltvId": "Sportynet.br",
+      "name": "SportyNet",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportynet-2": {
+      "xmltvId": "SportynetPlus2.br",
+      "name": "SportyNet+ 2",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "sportynet-3": {
+      "xmltvId": "SportynetPlus3.br",
+      "name": "SportyNet+ 3",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "woohoo": {
+      "xmltvId": "WooHoo.br",
+      "name": "Woohoo",
+      "category": "Esportes",
+      "status": "available"
+    },
+    "bbc-world-news": {
+      "xmltvId": "BbcWorldNews.br",
+      "name": "BBC World News",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "bloomberg": {
+      "xmltvId": "Bloomberg.br",
+      "name": "Bloomberg",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "cnn-brasil": {
+      "xmltvId": "CNNBrasil.br",
+      "name": "CNN Brasil",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "cnn-international": {
+      "xmltvId": "CnnInternational.br",
+      "name": "CNN International",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "globonews": {
+      "xmltvId": "GloboNews.br",
+      "name": "GloboNews",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "jovem-pan-news": {
+      "xmltvId": "JovemPanNews.br",
+      "name": "Jovem Pan News",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "record-news": {
+      "xmltvId": "RecordNews.br",
+      "name": "Record News",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "sbt-news": {
+      "xmltvId": "SBTNews.br",
+      "name": "SBT News",
+      "category": "Noticias",
+      "status": "available"
+    },
+    "cartoon-network": {
+      "xmltvId": "CartoonNetwork.br",
+      "name": "Cartoon Network",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "cartoonito": {
+      "xmltvId": "Cartoonito.br",
+      "name": "Cartoonito",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "discovery-kids": {
+      "xmltvId": "DiscoveryKids.br",
+      "name": "Discovery Kids",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "dreamworks": {
+      "xmltvId": "Dreamworks.br",
+      "name": "DreamWorks",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "dumdum": {
+      "xmltvId": "DumDum.br",
+      "name": "DumDum",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "gloob": {
+      "xmltvId": "Gloob.br",
+      "name": "Gloob",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "gloobinho": {
+      "xmltvId": "Gloobinho.br",
+      "name": "Gloobinho",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "hallo-anime": {
+      "xmltvId": "HalloAnimePlus.br",
+      "name": "Hallo Anime",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "tooncast": {
+      "xmltvId": "Tooncast.br",
+      "name": "Tooncast",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "tv-ra-tim-bum": {
+      "xmltvId": "TVRaTimBum.br",
+      "name": "TV Rá Tim Bum",
+      "category": "Infantil",
+      "status": "available"
+    },
+    "a-e": {
+      "xmltvId": "AE.br",
+      "name": "A&E",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "animal-planet": {
+      "xmltvId": "AnimalPlanet.br",
+      "name": "Animal Planet",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "curta": {
+      "xmltvId": "Curta.br",
+      "name": "Curta",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-channel": {
+      "xmltvId": "DiscoveryChannel.br",
+      "name": "Discovery Channel",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-home-health": {
+      "xmltvId": "DiscoveryHomeHealth.br",
+      "name": "Discovery Home & Health",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-science": {
+      "xmltvId": "DiscoveryScience.br",
+      "name": "Discovery Science",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-theater": {
+      "xmltvId": "DiscoveryTheater.br",
+      "name": "Discovery Theater",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-turbo": {
+      "xmltvId": "DiscoveryTurbo.br",
+      "name": "Discovery Turbo",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "discovery-world": {
+      "xmltvId": "DiscoveryWorld.br",
+      "name": "Discovery World",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "hallo-doc": {
+      "xmltvId": "HalloDoc.br",
+      "name": "Hallo Doc",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "history": {
+      "xmltvId": "History.br",
+      "name": "History",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "history-2": {
+      "xmltvId": "History2.br",
+      "name": "History 2",
+      "category": "Documentarios",
+      "status": "available"
+    },
+    "adult-swim": {
+      "xmltvId": "AdultSwim.br",
+      "name": "Adult Swim",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "agro": {
+      "xmltvId": "AgroPlus.br",
+      "name": "Agro+",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "arte-1": {
+      "xmltvId": "Arte1.br",
+      "name": "Arte 1",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "bis": {
+      "xmltvId": "Bis.br",
+      "name": "BIS",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "canal-do-boi": {
+      "xmltvId": "CanaldoBoi.br",
+      "name": "Canal do Boi",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "canal-rural": {
+      "xmltvId": "CanalRural.br",
+      "name": "Canal Rural",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "comedy-central": {
+      "xmltvId": "ComedyCentral.br",
+      "name": "Comedy Central",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "dog-tv": {
+      "xmltvId": "DogTv.br",
+      "name": "Dog TV",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "e": {
+      "xmltvId": "EEntertainmentTelevision.br",
+      "name": "E!",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "food-network": {
+      "xmltvId": "FoodNetwork.br",
+      "name": "Food Network",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "gnt": {
+      "xmltvId": "GNT.br",
+      "name": "GNT",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "hgtv": {
+      "xmltvId": "Hgtv.br",
+      "name": "HGTV",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "modo-viagem": {
+      "xmltvId": "ModoViagem.br",
+      "name": "Modo Viagem",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "multishow": {
+      "xmltvId": "Multishow.br",
+      "name": "Multishow",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "paramount-4": {
+      "xmltvId": "ParamountPlus4.br",
+      "name": "Paramount + 4",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "rede-super": {
+      "xmltvId": "RedeSuper.br",
+      "name": "Rede Super",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "rit": {
+      "xmltvId": "RITTV.br",
+      "name": "RIT",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "sabor-arte": {
+      "xmltvId": "SaborArte.br",
+      "name": "Sabor & Arte",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "terra-viva": {
+      "xmltvId": "TerraViva.br",
+      "name": "Terra Viva",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "tlc": {
+      "xmltvId": "TLC.br",
+      "name": "TLC",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "travel-box-brazil": {
+      "xmltvId": "TravelBoxBrazil.br",
+      "name": "Travel Box Brazil",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "tv-climatempo": {
+      "xmltvId": "Climatempo.br",
+      "name": "TV Climatempo",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "tv-evangelizar": {
+      "xmltvId": "TVEvangelizar.br",
+      "name": "TV Evangelizar",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "tv-pai-eterno": {
+      "xmltvId": "TVPaiEterno.br",
+      "name": "TV Pai Eterno",
+      "category": "Entretenimento",
+      "status": "available"
+    },
+    "music-box-brazil": {
+      "xmltvId": "MusicBoxBrazil.br",
+      "name": "Music Box Brazil",
+      "category": "Música",
+      "status": "available"
+    },
+    "globo-tv-mirante-sao-luis": {
+      "xmltvId": "TvMiranteSaoLuis.br",
+      "name": "TV Mirante São Luís",
+      "category": "TV Aberta",
+      "status": "available",
+      "note": "ID alternativo conferido: contém programação da TV Mirante, incluindo JM1/JM2."
+    }
+  },
+  "unavailable": {
+    "globo-tv-clube-teresina": {
+      "name": "Globo TV Clube Teresina",
+      "status": "pending",
+      "reason": "A fonte identifica o canal, mas informa que não há grade disponível."
+    },
+    "globo-tv-fronteira-presidente-prudente": {
+      "name": "Globo TV Fronteira Presidente Prudente",
+      "status": "pending",
+      "reason": "A programação encontrada contém atrações de outra emissora; correspondência regional bloqueada."
+    },
+    "globo-tv-mirante-sao-luis": {
+      "name": "Globo TV Mirante São Luís",
+      "status": "pending",
+      "reason": "O ID homônimo contém grade da RedeTV!. Foi selecionado o ID alternativo TvMiranteSaoLuis.br após conferir a programação."
+    },
+    "record-campinas": {
+      "name": "Record Campinas",
+      "status": "pending",
+      "reason": "O XML contém programas associados à praça de Brasília."
+    },
+    "record-go": {
+      "name": "Record GO",
+      "status": "pending",
+      "reason": "O XML contém programas associados à praça de Brasília."
+    },
+    "record-manaus": {
+      "name": "Record Manaus",
+      "status": "pending",
+      "reason": "O XML contém programas associados à praça de Brasília."
+    },
+    "sbt-interior": {
+      "name": "SBT Interior",
+      "status": "pending",
+      "reason": "A grade encontrada replica integralmente a programação nacional; praça local não confirmada."
+    },
+    "sbt-nordeste": {
+      "name": "SBT Nordeste",
+      "status": "pending",
+      "reason": "A grade contém referência à edição de Brasília; associação regional bloqueada."
+    },
+    "hallo-classic": {
+      "name": "Hallo Classic",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "runtime-acao": {
+      "name": "Runtime Ação",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "desimpedidos": {
+      "name": "Desimpedidos",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-2": {
+      "name": "Premiere 2",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-3": {
+      "name": "Premiere 3",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-4": {
+      "name": "Premiere 4",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-5": {
+      "name": "Premiere 5",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-6": {
+      "name": "Premiere 6",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-7": {
+      "name": "Premiere 7",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "premiere-8": {
+      "name": "Premiere 8",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "euronews": {
+      "name": "EuroNews",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "mtv": {
+      "name": "MTV",
+      "status": "pending",
+      "reason": "A fonte classifica a programação como parcial ou indisponível."
+    },
+    "globo-tv-mirante-cocais": {
+      "name": "Globo TV Mirante Cocais",
+      "status": "pending",
+      "reason": "Não foi encontrada uma grade específica para Cocais. A programação de São Luís não será reutilizada por aproximação."
+    },
+    "sbt-sao-luis-maranhao": {
+      "name": "SBT São Luís Maranhão",
+      "status": "pending",
+      "reason": "Ainda não foi encontrada uma programação específica para São Luís."
+    }
+  }
+}
