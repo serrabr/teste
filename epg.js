@@ -6,7 +6,7 @@
   const CACHE_STORE = "feeds";
   const CACHE_KEY = "epg-lite-gzip-v1";
   const CACHE_TTL = 4 * 60 * 60 * 1000;
-  const FEED_URL = "https://raw.githubusercontent.com/vinnyoliveira/epg-br/main/epg-lite.xml.gz";
+  const FEED_URL = "./epg-lite.xml.gz";
 
   let mapPromise = null;
   let mapData = null;
@@ -87,7 +87,7 @@
       return cached.bytes;
     }
     try {
-      const response = await fetch(FEED_URL, { mode: "cors", credentials: "omit", cache: "no-cache" });
+      const response = await fetch(FEED_URL, { credentials: "same-origin", cache: "default" });
       if (!response.ok) throw new Error("O servidor do EPG respondeu com HTTP " + response.status + ".");
       const bytes = await response.arrayBuffer();
       if (!bytes.byteLength) throw new Error("O arquivo XMLTV recebido está vazio.");
