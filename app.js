@@ -830,7 +830,13 @@
     copy.sort((a,b)=>{
       if(!isSeries&&slot==="movies"&&state.movieEvaluation.size){
         const rankA=movieEvaluationOf(a),rankB=movieEvaluationOf(b);
-        if(rankA&&rankB)return (rankB.year-rankA.year)||(rankA.order-rankB.order);
+        if(rankA&&rankB){
+          const yearA=Number(yearOf(a,false)||rankA.year)||0;
+          const yearB=Number(yearOf(b,false)||rankB.year)||0;
+          const ratingA=Number(ratingOf(a,false))||0;
+          const ratingB=Number(ratingOf(b,false))||0;
+          return (yearB-yearA)||(ratingB-ratingA)||(rankA.order-rankB.order);
+        }
         if(rankA)return -1;
         if(rankB)return 1;
       }
@@ -901,6 +907,22 @@
     }));
   }
   let shelfRenderToken=0;
+  function categoryRotationDay(){
+    const parts=new Intl.DateTimeFormat("en-CA",{
+      timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"
+    }).formatToParts(new Date());
+    const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
+    return Math.floor(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day))/86400000);
+  }
+  function rotatedCategoryItems(items,category){
+    if(state.view!=="movies"||category==="Lançamentos 2026")return items.slice(0,8);
+    const batchSize=window.matchMedia("(max-width: 600px)").matches?6:8;
+    if(items.length<=batchSize)return items.slice();
+    const cycleLength=Math.ceil(items.length/batchSize);
+    const cycleDay=categoryRotationDay()%cycleLength;
+    const start=cycleDay*batchSize;
+    return items.slice(start,start+batchSize);
+  }
   function showShelves(items,isSeries){
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
     if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
@@ -920,7 +942,7 @@
       for(;index<end;index++){
         const [name,list]=shelves[index];
         if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
-        const visible=list.slice(0,8),shelf=document.createElement("section");
+        const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
         fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
