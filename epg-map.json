@@ -894,11 +894,6 @@
       "status": "pending",
       "reason": "A programação encontrada contém atrações de outra emissora; correspondência regional bloqueada."
     },
-    "globo-tv-mirante-sao-luis": {
-      "name": "Globo TV Mirante São Luís",
-      "status": "pending",
-      "reason": "O ID homônimo contém grade da RedeTV!. Foi selecionado o ID alternativo TvMiranteSaoLuis.br após conferir a programação."
-    },
     "record-campinas": {
       "name": "Record Campinas",
       "status": "pending",
