@@ -289,7 +289,7 @@
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
   const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
   const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
-  const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
+  const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Natal","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
   const movieCategoryRank = new Map(movieCategoryOrder.map((name,index)=>[norm(name),index]));
   const compareMovieCategories = (a,b) => {
     const ra=movieCategoryRank.get(norm(a)),rb=movieCategoryRank.get(norm(b));
@@ -590,7 +590,21 @@
   function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
   function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||item.rating||"";}
-  function cleanCategory(group,isSeries){return (group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";}
+  function cleanCategory(group,isSeries){
+    const name=(group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";
+    if(isSeries)return name;
+    const key=norm(name);
+    const aliases=new Map([
+      ["nacional","Nacionais"],
+      ["especial de natal","Natal"],
+      ["natalino","Natal"],
+      ["fantasia e ficcao","Fantasia"],
+      ["ficcao","Ficção científica"],
+      ["thriller","Suspense"],
+      ["mais buscados","Mais Pedidos"]
+    ]);
+    return aliases.get(key)||name;
+  }
   let seriesLoadPromise=null;
   async function loadSeriesLogos(){
     if(state.seriesLogosLoaded)return;
