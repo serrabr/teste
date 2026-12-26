@@ -966,6 +966,7 @@
     const channel=liveQueue[index],video=$("#live-video"),token=++livePlaybackToken;
     let liveStarted=false;
     liveAttempted.add(index);state.liveUrl=channel.url;state.liveTitle=channel.title;
+    window.FilmyEPG?.setChannel(channel);
     stopLiveSource();
     liveStatus(channel.title+" — conectando…");
     $("#live-channel-position").textContent=(index+1)+" de "+liveQueue.length;
@@ -1016,7 +1017,8 @@
     const categories=[...new Set(state.live.map(x=>cleanCategory(x.group,false)))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     if(!state.liveCategory||!categories.includes(state.liveCategory))state.liveCategory=categories[0]||"";
     const channels=state.live.filter(x=>cleanCategory(x.group,false)===state.liveCategory);
-    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    root.innerHTML='<div class="live-category-bar">'+categories.map(name=>'<button type="button" class="live-category '+(name===state.liveCategory?'active':'')+'" data-live-category="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div><section class="live-player-inline"><div class="live-player-heading"><span id="live-player-title">Escolha um canal para assistir</span><span class="live-indicator">AO VIVO</span></div><video id="live-video" controls playsinline></video><div class="live-navigation"><button type="button" id="live-previous" class="episode-nav" disabled>‹ Canal anterior</button><span id="live-channel-position">Selecione um canal</span><button type="button" id="live-next" class="episode-nav" disabled>Próximo canal ›</button></div><p class="player-note">Se um canal não iniciar, o FILMY tentará automaticamente o próximo.</p></section><section class="live-guide" id="live-guide" aria-live="polite"></section><div class="live-channel-grid">'+channels.map(x=>'<article class="media-card live-channel-card" data-live-url="'+esc(x.url)+'" data-live-title="'+esc(x.title)+'"><div class="poster-wrap"><img loading="lazy" decoding="async" src="'+esc(poster(x))+'" alt="'+esc(x.title)+'" onerror="this.style.visibility=\'hidden\'"></div><div class="card-title">'+esc(x.title)+'</div></article>').join("")+'</div>';
+    window.FilmyEPG?.mount($("#live-guide"));
     if(state.liveUrl&&state.liveTitle){
       const idx=state.live.findIndex(x=>x.url===state.liveUrl);
       if(idx>=0){liveQueue=state.live;liveTry(idx,true);}
@@ -2319,6 +2321,7 @@
   let viewSwitchToken=0,liveLoadPromise=null;
   async function changeView(view,source="top"){
     if(state.view!==view)saveViewState(state.view);
+    if(view!=="live")window.FilmyEPG?.setChannel(null);
     if(state.view!==view&&$("#player-modal").classList.contains("open"))closePlayer();
     const token=++viewSwitchToken;
     if(!$("#series-detail-view").hidden){$("#series-detail-view").hidden=true;$("#app-shell").classList.remove("series-page-open");}
