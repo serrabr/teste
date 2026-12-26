@@ -237,7 +237,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),movieCategoryEvaluation:new Map(),movieCategoryOrder:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -439,39 +439,25 @@
       const response=await fetch(new URL("./Avalia%C3%A7%C3%A3ocategoria.txt",document.baseURI));
       if(!response.ok)throw new Error("Arquivo Avaliaçãocategoria.txt indisponível");
       const text=(await response.text()).replace(/^\uFEFF/,"");
-      const rank=new Map(),categoryRanks=new Map(),categoryOrder=new Map();
-      let currentCategory="",globalOrder=0;
+      const rank=new Map();
+      let order=0;
       for(const rawLine of text.split(/\r?\n/)){
         const line=rawLine.trim();
         if(!line)continue;
-        const heading=line.match(/^(\d+)\.\s+(.+)$/);
-        if(heading&&heading[2]===heading[2].toLocaleUpperCase("pt-BR")){
-          currentCategory=heading[2].trim();
-          const categoryKey=norm(currentCategory);
-          if(categoryKey==="doramas curtos"){currentCategory="";continue;}
-          if(!categoryOrder.has(categoryKey))categoryOrder.set(categoryKey,Number(heading[1]));
-          if(!categoryRanks.has(categoryKey))categoryRanks.set(categoryKey,new Map());
-          continue;
-        }
-        if(!currentCategory)continue;
-        const movie=line.match(/^(.+?)\s+\((\d{4})\)\s*$/);
+        // Ignora cabeçalhos de categoria e usa apenas a sequência global dos títulos.
+        // O ano escrito no arquivo não participa da classificação.
+        const movie=line.match(/^(.+?)\s+\(\d{4}\)\s*$/);
         if(!movie)continue;
-        const title=movie[1].trim(),year=Number(movie[2]),key=movieEvaluationKey(title);
-        if(!key)continue;
-        const categoryKey=norm(currentCategory),categoryRank=categoryRanks.get(categoryKey);
-        if(!categoryRank.has(key))categoryRank.set(key,{year,order:categoryRank.size+1,title,category:currentCategory});
-        if(!rank.has(key))rank.set(key,{year,order:++globalOrder,title,category:currentCategory});
+        const title=movie[1].trim(),key=movieEvaluationKey(title);
+        if(!key||rank.has(key))continue;
+        rank.set(key,{order:++order,title});
       }
       if(!rank.size)throw new Error("Nenhum filme foi reconhecido em Avaliaçãocategoria.txt");
       state.movieEvaluation=rank;
-      state.movieCategoryEvaluation=categoryRanks;
-      state.movieCategoryOrder=categoryOrder;
       state.sortedCache.movies=null;
     }catch(error){
-      console.warn("Lista de categorias indisponível; mantendo a ordenação atual.",error);
+      console.warn("Lista de prioridade dos filmes indisponível; mantendo a ordenação por metadados.",error);
       state.movieEvaluation=new Map();
-      state.movieCategoryEvaluation=new Map();
-      state.movieCategoryOrder=new Map();
     }
   }
   async function loadMovieLaunches(){
@@ -952,31 +938,20 @@
     // Assim, categorias com 10 ou 23 títulos também exibem 8 cards.
     return Array.from({length:batchSize},(_,offset)=>items[(start+offset)%items.length]);
   }
-  function movieCategoryEvaluationOf(item,category){
-    const rank=state.movieCategoryEvaluation.get(norm(category));
-    if(!rank)return null;
-    const meta=metadata(item,false);
-    for(const title of [item.title,item.base,meta.entry,meta.title]){
-      const entry=rank.get(movieEvaluationKey(title));
-      if(entry)return entry;
-    }
-    return null;
-  }
-  function sortMovieShelfItems(items,category){
+  function sortMovieShelfItems(items){
     if(state.view!=="movies")return items;
-    const hasCategoryRank=state.movieCategoryEvaluation.has(norm(category));
-    if(!hasCategoryRank)return items;
     items.sort((a,b)=>{
-      const rankA=movieCategoryEvaluationOf(a,category),rankB=movieCategoryEvaluationOf(b,category);
-      if(rankA&&rankB)return rankA.order-rankB.order;
-      if(rankA)return -1;
-      if(rankB)return 1;
-      if(state.sort==="rating")return (+ratingOf(b,false)||0)-(+ratingOf(a,false)||0) || a.title.localeCompare(b.title,"pt-BR");
-      if(state.sort==="year"){
-        const diff=(+yearOf(b,false)||0)-(+yearOf(a,false)||0);
-        if(diff)return diff;
-      }
-      return a.title.localeCompare(b.title,"pt-BR");
+      const rankA=movieEvaluationOf(a),rankB=movieEvaluationOf(b);
+      // A sequência global do arquivo é o primeiro critério.
+      if(rankA&&rankB&&rankA.order!==rankB.order)return rankA.order-rankB.order;
+      if(rankA&&!rankB)return -1;
+      if(rankB&&!rankA)return 1;
+      // Para títulos sem posição na lista (ou em caso de empate), usar somente
+      // ano e nota fornecidos pelo índice de detalhes.txt.
+      const metaA=metadata(a,false),metaB=metadata(b,false);
+      const yearA=Number(metaA.year)||0,yearB=Number(metaB.year)||0;
+      const ratingA=Number(metaA.rating)||0,ratingB=Number(metaB.rating)||0;
+      return (yearB-yearA)||(ratingB-ratingA)||a.title.localeCompare(b.title,"pt-BR");
     });
     return items;
   }
@@ -989,11 +964,7 @@
         const ra=seriesCategoryRank.get(norm(a[0])),rb=seriesCategoryRank.get(norm(b[0]));
         if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a[0].localeCompare(b[0],"pt-BR");
       }
-      if(state.view==="movies"){
-        const ra=state.movieCategoryOrder.get(norm(a[0])),rb=state.movieCategoryOrder.get(norm(b[0]));
-        if(ra!==undefined||rb!==undefined)return (ra??Number.MAX_SAFE_INTEGER)-(rb??Number.MAX_SAFE_INTEGER) || a[0].localeCompare(b[0],"pt-BR");
-        return compareMovieCategories(a[0],b[0]);
-      }
+      if(state.view==="movies")return compareMovieCategories(a[0],b[0]);
       return a[0].localeCompare(b[0],"pt-BR");
     });let index=0;
     root.innerHTML="";
@@ -1003,7 +974,7 @@
       for(;index<end;index++){
         const [name,list]=shelves[index];
         if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
-        else if(state.view==="movies")sortMovieShelfItems(list,name);
+        else if(state.view==="movies")sortMovieShelfItems(list);
         const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
