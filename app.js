@@ -237,7 +237,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieRanking:new Map(),movieRankingLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -456,6 +456,45 @@
       console.warn("Lista de prioridade dos filmes indisponível; mantendo a ordenação por metadados.",error);
       state.movieEvaluation=new Map();
     }
+  }
+  async function loadMovieRanking(){
+    try{
+      const response=await fetch(new URL("./filmes_ordenados.txt",document.baseURI),{cache:"no-store"});
+      if(!response.ok)throw new Error("Arquivo filmes_ordenados.txt indisponível");
+      const text=(await response.text()).replace(/^\\uFEFF/,"");
+      const categories=new Map();
+      for(const rawLine of text.split(/\\r?\\n/)){
+        const match=rawLine.match(/^\\s*(\\d+)\\.\\s*\\[([\\d.]+)\\]\\s*(.*?)\\s*\\|\\s*TMDB:\\s*(.*?)\\s*\\|\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\|\\s*⭐[\\d.]+\\s*\\(\\d+\\s+votos\\)\\s*\\|\\s*cat:\\s*(.+?)\\s*$/);
+        if(!match)continue;
+        const order=Number(match[1]),catalogTitle=match[3].trim(),tmdbTitle=match[4].trim();
+        let category=match[5].replace(/^Filmes\\s*\\|\\s*/i,"").trim();
+        if(norm(category)==="lancamentos")category="Mais Pedidos";
+        const categoryKey=norm(category);
+        if(!categoryKey)continue;
+        if(!categories.has(categoryKey))categories.set(categoryKey,new Map());
+        const ranks=categories.get(categoryKey);
+        for(const title of [catalogTitle,tmdbTitle]){
+          const key=movieEvaluationKey(title);
+          if(key&&!ranks.has(key))ranks.set(key,order);
+        }
+      }
+      if(!categories.size)throw new Error("Nenhum registro válido foi reconhecido em filmes_ordenados.txt");
+      state.movieRanking=categories;
+    }catch(error){
+      console.warn("Prioridade dos filmes indisponível; mantendo a ordem original do catálogo.",error);
+      state.movieRanking=new Map();
+    }
+    state.movieRankingLoaded=true;
+  }
+  function movieShelfRankingOf(item,category){
+    const ranks=state.movieRanking.get(norm(category));
+    if(!ranks)return null;
+    const meta=metadata(item,false);
+    for(const title of [item.title,item.base,meta.entry,meta.title]){
+      const order=ranks.get(movieEvaluationKey(title));
+      if(order!==undefined)return order;
+    }
+    return null;
   }
   async function loadMovieLaunches(){
     if(state.movieLaunchesLoaded)return;
@@ -1011,7 +1050,17 @@
       const fragment=document.createDocumentFragment(),end=Math.min(index+3,orderedShelves.length);
       for(;index<end;index++){
         const [name,list]=orderedShelves[index];
-        if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
+        if(state.view==="movies"&&state.movieRanking.size){
+          list.sort((a,b)=>{
+            const rankA=movieShelfRankingOf(a,name),rankB=movieShelfRankingOf(b,name);
+            if(rankA!==null&&rankB!==null)return rankA-rankB;
+            if(rankA!==null)return -1;
+            if(rankB!==null)return 1;
+            return 0;
+          });
+        }else if(state.view==="movies"&&name==="Lançamentos 2026"){
+          list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
+        }
         const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
@@ -2585,6 +2634,7 @@
     await initCatalogCache();
     movieMetaIndexPromise=loadMeta("metadata/movies/index.txt",state.movieMeta);
     const evaluationPromise=loadMovieEvaluation();
+    const rankingPromise=loadMovieRanking();
     const catalogPromise=loadMoviesCatalog();
     const launchPromise=catalogPromise.then(()=>loadMovieLaunches()).then(()=>{
       applyMovieLaunches(state.movies);
@@ -2595,7 +2645,7 @@
     populateFilters(state.movies,false);
     render();refreshHeroCarousel(true);
     $("#load-status").textContent="";
-    Promise.all([movieMetaIndexPromise,evaluationPromise,launchPromise]).then(()=>{
+    Promise.all([movieMetaIndexPromise,evaluationPromise,launchPromise,rankingPromise]).then(()=>{
       if(state.view==="movies"){
         state.sortedCache.movies=null;
         populateFilters(state.movies,false);
