@@ -432,28 +432,29 @@
   }
   async function loadMovieEvaluation(){
     try{
-      const response=await fetch(new URL("./Avalia%C3%A7%C3%A3ocategoria.txt",document.baseURI));
-      if(!response.ok)throw new Error("Arquivo Avaliaçãocategoria.txt indisponível");
+      const response=await fetch(new URL("./Avalia%C3%A7%C3%A3o.txt",document.baseURI),{cache:"no-store"});
+      if(!response.ok)throw new Error("Arquivo Avaliação.txt indisponível");
       const text=(await response.text()).replace(/^\uFEFF/,"");
       const rank=new Map();
       let order=0;
       for(const rawLine of text.split(/\r?\n/)){
         const line=rawLine.trim();
-        if(!line)continue;
-        // Ignora cabeçalhos de categoria e usa apenas a sequência global dos títulos.
-        // O ano escrito no arquivo não participa da classificação.
-        // Linhas numeradas são cabeçalhos; as demais são títulos.
-        if(/^\d+\.\s+/.test(line))continue;
-        const title=line.replace(/\s+\(\d{4}\)\s*$/,"").trim();
+        if(!line||/^ano\s+\d{4}\s*:/i.test(line))continue;
+        const match=line.match(/^(.+?),\s*(\d{4})\s*$/);
+        if(!match)continue;
+        const title=match[1].trim();
+        const year=Number(match[2]);
         const key=movieEvaluationKey(title);
-        if(!key||rank.has(key))continue;
-        rank.set(key,{order:++order,title});
+        if(!key||!Number.isInteger(year)||rank.has(key))continue;
+        rank.set(key,{order:++order,title,year});
       }
-      if(!rank.size)throw new Error("Nenhum filme foi reconhecido em Avaliaçãocategoria.txt");
+      if(!rank.size||![...rank.values()].some(entry=>entry.year===2026)){
+        throw new Error("Nenhum título de 2026 foi reconhecido em Avaliação.txt");
+      }
       state.movieEvaluation=rank;
       state.sortedCache.movies=null;
     }catch(error){
-      console.warn("Lista de prioridade dos filmes indisponível; mantendo a ordenação por metadados.",error);
+      console.warn("Lista de destaques dos filmes indisponível; mantendo o catálogo atual.",error);
       state.movieEvaluation=new Map();
     }
   }
