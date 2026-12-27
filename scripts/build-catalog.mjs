@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
@@ -38,6 +38,117 @@ function metaItem(line){
 function metaMap(text){const map=new Map();for(const line of text.split(/\r?\n/)){const x=metaItem(line);if(!x)continue;map.set(norm(x.entry),x);map.set(norm(x.title.replace(/\s*\(\d{4}\)$/,"")),x);}return map;}
 function getMeta(map,title){return map.get(norm(title))||map.get(norm(String(title).replace(/\s*\(\d{4}\)$/,"")))||{};}
 function row(values){return values.map(enc).join("\t")+"\n";}
+const MOVIE_CATEGORY_ORDER=["Lançamentos 2026","Mais Pedidos","Ação","Aventura","Ficção científica","Suspense","Terror","Comédia","Drama","Animação","Fantasia","Romance","Família","Nacionais","Documentário","Crime","Mistério","Guerra","Faroeste","Clássicos","Infantis","DC","Marvel","Harry Potter","ReelShort","Doramas Curtos","Cinema TV","Religiosos","Música","História","Coletâneas","Legendados","4K","Natal","Outros"];
+function cleanMovieCategory(group){
+ let name=String(group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";
+ const aliases=new Map([
+  ["nacional","Nacionais"],["especial de natal","Natal"],["natalino","Natal"],
+  ["fantasia e ficcao","Fantasia"],["ficcao","Ficção científica"],
+  ["thriller","Suspense"],["mais buscados","Mais Pedidos"],["lancamentos","Mais Pedidos"]
+ ]);
+ return aliases.get(norm(name))||name;
+}
+function similarMovieTitle(a,b){
+ const x=movieKey(a),y=movieKey(b);
+ if(!x||!y)return false;
+ if(x===y)return true;
+ const A=new Set(x.split(" ").filter(Boolean)),B=new Set(y.split(" ").filter(Boolean));
+ const overlap=[...A].filter(token=>B.has(token)).length/Math.max(A.size,B.size);
+ const shorter=Math.min(x.length,y.length),longer=Math.max(x.length,y.length);
+ return overlap>=.82||(shorter>=8&&longer/shorter<=1.18&&overlap>=.7);
+}
+function similarLaunchMovieTitle(a,b){
+ const x=movieKey(a),y=movieKey(b);
+ if(!x||!y)return false;
+ if(x===y)return true;
+ const numsA=x.match(/\d+/g)||[],numsB=y.match(/\d+/g)||[];
+ if(numsA.join("|")!==numsB.join("|"))return false;
+ const ignored=new Set(["o","a","as","os","de","da","do","das","dos","e","na","no","nas","nos","um","uma"]);
+ const A=new Set(x.split(" ").filter(token=>token&&!ignored.has(token)));
+ const B=new Set(y.split(" ").filter(token=>token&&!ignored.has(token)));
+ if(!A.size||!B.size)return false;
+ return [...A].filter(token=>B.has(token)).length/Math.max(A.size,B.size)>=.8;
+}
+function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFiles){
+ const ranking=new Map();
+ const pattern=/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*⭐([\d.]+)\s*\((\d+)\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/;
+ for(const line of rankingText.split(/\r?\n/)){
+  const match=line.match(pattern);if(!match)continue;
+  const year=match[5].slice(0,4),entry={year,rating:match[6]};
+  for(const title of [match[3],match[4]]){
+   const key=movieKey(title);if(!key)continue;
+   let versions=ranking.get(key);if(!versions){versions=new Map();ranking.set(key,versions);}
+   if(!versions.has(year))versions.set(year,entry);
+  }
+ }
+ const prepared=movies.map((item,index)=>{
+  const versions=ranking.get(movieKey(item.title));
+  const sourceYear=String(item.year||"");
+  const tmdb=(sourceYear&&versions?.get(sourceYear))||(versions?.size===1?[...versions.values()][0]:null);
+  return {item,catalogOrder:index,year:String(tmdb?.year||item.year||""),rating:String(tmdb?.rating||item.rating||"")};
+ });
+ const launches=[];
+ for(const line of launchText.split(/\r?\n/)){
+  const match=line.match(/^\s*\d+\.\s*(.+),\s*(20\d{2}),\s*(\d{2})\/(\d{2})\/(\d{4})\s*$/);
+  if(match)launches.push({title:match[1].trim(),year:match[2],key:movieKey(match[1])});
+ }
+ const usedLaunches=new Set();
+ for(const entry of launches){
+  const candidates=prepared.filter(row=>{
+   const item=row.item,year=String(row.year||"");
+   return !usedLaunches.has(item.id)&&(!year||year===entry.year)&&similarLaunchMovieTitle(item.title,entry.title);
+  });
+  candidates.sort((a,b)=>Number(movieKey(b.item.title)===entry.key)-Number(movieKey(a.item.title)===entry.key));
+  const selected=candidates[0];
+  if(selected){
+   selected.item.group="Filmes | Lançamentos 2026";
+   if(!selected.year)selected.year=entry.year;
+   usedLaunches.add(selected.item.id);
+  }
+ }
+ for(const row of prepared){
+  if(cleanMovieCategory(row.item.group)==="Mais Pedidos")row.item.group="Filmes | Mais Pedidos";
+ }
+ const buckets=new Map(),years=new Set();
+ for(const row of prepared){
+  const category=cleanMovieCategory(row.item.group);
+  if(!buckets.has(category))buckets.set(category,[]);
+  buckets.get(category).push(row);
+  if(row.year)years.add(row.year);
+ }
+ const rank=new Map(MOVIE_CATEGORY_ORDER.map((name,index)=>[norm(name),index]));
+ const categories=[...buckets.entries()].map(([name,items],position)=>({name,count:items.length,position,rank:rank.get(norm(name))??Number.MAX_SAFE_INTEGER}));
+ categories.sort((a,b)=>a.rank-b.rank||a.position-b.position);
+ const record=row=>({
+  id:row.item.id,title:row.item.title,logo:row.item.logo||"",
+  group:row.item.group,m3uYear:row.year,rating:row.rating,
+  genres:row.item.genres||"",shard:row.item.shard,catalogOrder:row.catalogOrder
+ });
+ const shelves=categories.map(category=>{
+  const ordered=buckets.get(category.name).slice().sort((a,b)=>
+   (Number(b.year)||0)-(Number(a.year)||0)||
+   (Number(b.rating)||0)-(Number(a.rating)||0)||
+   a.catalogOrder-b.catalogOrder
+  );
+  return {name:category.name,count:category.count,items:ordered.slice(0,8).map(record)};
+ });
+ const slugs=new Set(heroAssetFiles.filter(name=>/^.+_2026_3x1\.jpg$/i.test(name)).map(name=>name.replace(/_2026_3x1\.jpg$/i,"")));
+ const heroEntries=[];
+ for(const line of heroText.split(/\r?\n/)){
+  const match=line.match(/^\s*(?:\d+\.\s*)?(.+?),\s*(\d{4})\s*$/);
+  if(!match||Number(match[2])!==2026)continue;
+  const title=match[1].trim();
+  const slug=title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  if(slugs.has(slug))heroEntries.push({title,year:"2026"});
+ }
+ const heroItems=[],usedHero=new Set();
+ for(const entry of heroEntries){
+  const candidates=prepared.filter(row=>row.year==="2026"&&!usedHero.has(row.item.id)&&similarMovieTitle(row.item.title,entry.title));
+  candidates.sort((a,b)=>Number(movieKey(b.item.title)===movieKey(entry.title))-Number(movieKey(a.item.title)===movieKey(entry.title))||a.catalogOrder-b.catalogOrder);
+  if(candidates.length){heroItems.push(record(candidates[0]));usedHero.add(candidates[0].item.id);}
+ }
+ return {total:movies.length,categories:categories.map(({name,count})=>({name,count})),years:[...years].sort((a,b)=>Number(b)-Number(a)),shelves,heroItems};
+}
 function buildMovieRanking(text){
  const output=[];
  const pattern=/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*⭐([\d.]+)\s*\((\d+)\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/;
@@ -67,6 +178,7 @@ async function buildMeta(raw,folder,compressedIndex=false){
 await rm(OUT,{recursive:true,force:true});
 await mkdir(OUT,{recursive:true});
 const movieMetaText=await source("detalhes.txt"),seriesMetaText=await source("detalhes_series.txt"),movieRankingText=await source("filmes_ordenados.txt");
+const movieHeroText=await source("Avaliação.txt"),movieLaunchText=await source("filmes_2026_lancamentos.txt");
 const movieMeta=metaMap(movieMetaText),seriesMeta=metaMap(seriesMetaText);
 await buildMeta(movieMetaText,"metadata/movies",true);
 await buildMeta(seriesMetaText,"metadata/series");
@@ -94,6 +206,9 @@ for(let start=0;start<movies.length;start+=240){
 }
 await gzip("movies/index.txt.gz",movieIndex.join("\n")+"\n");
 await gzip("movies/ranking.txt.gz",buildMovieRanking(movieRankingText));
+const movieHeroAssetFiles=await readdir(join(ROOT,"Logo Filmes 2026"));
+const movieHomeIndex=buildMovieHomeIndex(movies,movieRankingText,movieLaunchText,movieHeroText,movieHeroAssetFiles);
+await gzip("movies/home.json.gz",JSON.stringify(movieHomeIndex));
 
 const logoText=await source("series_logos.txt"),logos=new Map();
 for(const line of logoText.split(/\r?\n/)){const p=line.indexOf("\t");if(p<0)continue;const raw=line.slice(0,p).replace(/^#+/,"").trim(),url=line.slice(p+1).trim();if(!raw||!/^https?:\/\//i.test(url))continue;const base=raw.replace(/\s+S\d{1,2}E\d{1,3}\b.*$/i,"").trim(),key=norm(base);if(key&&!logos.has(key))logos.set(key,url);}
@@ -124,7 +239,9 @@ for(const shard of shards){
 }
 await plain("series/index.txt",seriesIndex.join("\n")+"\n");
 
-for(const path of ["Avaliação.txt","avaliação series.txt","novelas_mais_bem_avaliadas.txt","filmes_2026_lancamentos.txt","CanaisOn.m3u"])await plain(path,await source(path));
+await plain("Avaliação.txt",movieHeroText);
+for(const path of ["avaliação series.txt","novelas_mais_bem_avaliadas.txt","CanaisOn.m3u"])await plain(path,await source(path));
+await plain("filmes_2026_lancamentos.txt",movieLaunchText);
 digest.update("scripts/build-catalog.mjs").update(await readFile(join(ROOT,"scripts/build-catalog.mjs")));
 const version=BUILD_VERSION+"-"+digest.digest("hex").slice(0,20);
 await plain("version.txt",version+"\n");
