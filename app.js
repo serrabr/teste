@@ -591,6 +591,18 @@
     }
     return null;
   }
+  function heroTitleOrder(item,entries){
+    const meta=metadata(item,true);
+    const names=[item.title,item.base,meta.entry,meta.title].filter(Boolean);
+    for(let index=0;index<entries.length;index++){
+      const expected=evaluationKey(entries[index].title);
+      if(names.some(name=>{
+        const key=evaluationKey(name);
+        return key===expected||similarMovieTitle(name,entries[index].title);
+      }))return index;
+    }
+    return null;
+  }
   function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
   function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||item.rating||"";}
@@ -849,6 +861,18 @@
     if(cached&&cached.source===items&&cached.sort===state.sort&&cached.view===state.view)return cached.items;
     const copy=items.slice();
     copy.sort((a,b)=>{
+      if(isSeries&&state.view==="novelas"&&novelHeroTitles.length){
+        const rankA=heroTitleOrder(a,novelHeroTitles),rankB=heroTitleOrder(b,novelHeroTitles);
+        if(rankA!==null&&rankB!==null&&rankA!==rankB)return rankA-rankB;
+        if(rankA!==null&&rankB===null)return -1;
+        if(rankB!==null&&rankA===null)return 1;
+      }
+      if(isSeries&&state.view==="series"&&seriesHeroTitles.length){
+        const rankA=heroTitleOrder(a,seriesHeroTitles),rankB=heroTitleOrder(b,seriesHeroTitles);
+        if(rankA!==null&&rankB!==null&&rankA!==rankB)return rankA-rankB;
+        if(rankA!==null&&rankB===null)return -1;
+        if(rankB!==null&&rankA===null)return 1;
+      }
       if(isSeries&&state.view==="novelas"&&state.novelEvaluation.size){
         const rankA=novelEvaluationOf(a),rankB=novelEvaluationOf(b);
         if(rankA!==null&&rankB!==null)return rankA-rankB;
