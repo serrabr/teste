@@ -15,7 +15,7 @@ const attr=(s,k)=>{const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";
 const titleOf=s=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[2].trim();const c=s.indexOf(",");return (c>=0?s.slice(c+1):attr(s,"tvg-name")).trim();};
 const addAttr=(s,k,v)=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[1]+" "+k+'="'+v+'",'+m[2];const c=s.indexOf(",");return c>=0?s.slice(0,c)+" "+k+'="'+v+'"'+s.slice(c):s+" "+k+'="'+v+'"';};
 const movieKey=s=>norm(String(s??"").replace(/\.(mp4|mkv|avi|mov)$/i,"").replace(/\b(19|20)\d{2}\b/g," ").replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\b/gi," ").replace(/\b(dublado|legendado|dual.?audio|nacional|completo)\b/gi," "));
-const seriesCategoryName=group=>String(group??"").replace(/^(?:Filmes|Séries)\\s*\\|\\s*/i,"").trim();
+const seriesCategoryName=group=>String(group??"").replace(/^(?:Filmes|Séries)\s*\|\s*/i,"").trim();
 const isNonTurkishNovelGroup=group=>{
  const category=norm(seriesCategoryName(group));
  return category.startsWith("novel")&&!category.includes("turc");
