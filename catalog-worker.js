@@ -14,6 +14,14 @@ function parseM3U(text){
  }
  return out;
 }
+function parseMovieCategory(text){
+ const parsed=JSON.parse(text||"[]");
+ if(!Array.isArray(parsed))throw new Error("Índice de categoria inválido.");
+ return parsed.map((item,index)=>({
+  ...item,key:item.id,homeOnly:false,detailsLoaded:false,alternatives:[],
+  catalogOrder:Number.isFinite(Number(item.catalogOrder))?Number(item.catalogOrder):index
+ }));
+}
 function parseMovieIndex(text){
  const items=[];
  for(const line of text.split(/\r?\n/)){
@@ -58,6 +66,7 @@ self.onmessage=event=>{
   let result;
   if(task==="parseMeta")result=parseMeta(text||"");
   else if(task==="parseMovieIndex")result=parseMovieIndex(text||"");
+  else if(task==="parseMovieCategory")result=parseMovieCategory(text||"[]");
   else if(task==="parseMovieRanking")result=parseMovieRanking(text||"");
   else result=parseM3U(text||"");
   self.postMessage({id,result});

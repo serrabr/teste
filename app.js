@@ -310,7 +310,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieTmdbMeta:{byTitle:new Map()},movieHome:null,movieCatalogLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieTmdbMeta:{byTitle:new Map()},movieHome:null,movieCatalogLoaded:false,movieActiveItems:null,movieCategoryCache:new Map(),movieCategoryPromises:new Map(),movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -423,8 +423,9 @@
           else if(entry.url&&entry.url!==target.url&&!target.alternatives.some(source=>source.url===entry.url)){
             target.alternatives.push({title:entry.title,url:entry.url,logo:entry.logo||"",group:entry.group||""});
           }
+          target.detailsLoaded=!!target.url;
         }
-        state.movies.filter(movie=>movie.shard===shard).forEach(movie=>{movie.detailsLoaded=!!movie.url;});
+        for(const movie of state.movieById.values())if(movie.shard===shard)movie.detailsLoaded=!!movie.url;
       })();
       state.movieShardPromises.set(shard,promise);
     }
@@ -1078,10 +1079,10 @@
         const viewAtClick=state.view;
         if(!isSeries&&item.homeOnly){
           $("#load-status").textContent="Preparando filme…";
-          await loadMoviesCatalog();
+          await loadMovieCategory(item.group);
           if(state.view!==viewAtClick)return;
           item=state.movieById.get(item.id);
-          if(!item)throw new Error("Filme não encontrado no catálogo completo.");
+          if(!item)throw new Error("Filme não encontrado no índice da categoria.");
         }
         if(state.view==="live")play(item.url,item.title);
         else await openItem(item,isSeries,false);
@@ -1190,7 +1191,9 @@
       };
       state.movieHome={
         total:Number(data.total)||0,
-        categories:Array.isArray(data.categories)?data.categories:[],
+        categories:Array.isArray(data.categories)?data.categories.map(category=>({
+          name:category.name,count:Number(category.count)||0,file:category.file||""
+        })):[],
         years:Array.isArray(data.years)?data.years:[],
         shelves:(data.shelves||[]).map(shelf=>({
           name:shelf.name,count:Number(shelf.count)||0,
@@ -1202,6 +1205,33 @@
     })();
     try{return await movieHomePromise;}
     finally{movieHomePromise=null;}
+  }
+  async function loadMovieCategory(category){
+    if(state.movieCatalogLoaded){
+      const key=norm(category);
+      return state.movies.filter(item=>norm(cleanCategory(item.group,false))===key);
+    }
+    const cached=state.movieCategoryCache.get(category);
+    if(cached)return cached;
+    const pending=state.movieCategoryPromises.get(category);
+    if(pending)return pending;
+    const definition=state.movieHome?.categories.find(item=>item.name===category||norm(item.name)===norm(category));
+    if(!definition?.file)throw new Error("Índice da categoria não encontrado: "+category);
+    const promise=(async()=>{
+      const text=await fetchCatalogText("movies/categories/"+definition.file+".json.gz");
+      const parsed=await runCatalogWorker("parseMovieCategory",text,()=>JSON.parse(text));
+      if(!Array.isArray(parsed))throw new Error("Índice inválido para a categoria "+category);
+      const items=parsed.map((item,index)=>({
+        ...item,key:item.id,homeOnly:false,detailsLoaded:false,
+        alternatives:[],catalogOrder:Number.isFinite(Number(item.catalogOrder))?Number(item.catalogOrder):index
+      }));
+      for(const item of items)state.movieById.set(item.id,item);
+      state.movieCategoryCache.set(category,items);
+      return items;
+    })();
+    state.movieCategoryPromises.set(category,promise);
+    try{return await promise;}
+    finally{state.movieCategoryPromises.delete(category);}
   }
   function populateMovieHomeFilters(){
     const home=state.movieHome;
@@ -1232,11 +1262,12 @@
         shelf.querySelector(".see-all").addEventListener("click",async()=>{
           state.category=shelfData.name;state.categoryView=shelfData.name;state.page=1;
           $("#category-filter").value=shelfData.name;
-          $("#load-status").textContent="Carregando catálogo completo…";
+          $("#load-status").textContent="Carregando "+shelfData.name+"…";
           try{
-            await loadMoviesCatalog();
+            const items=await loadMovieCategory(shelfData.name);
             if(state.view!=="movies")return;
-            populateFilters(state.movies,false);
+            state.movieActiveItems=items;
+            populateMovieHomeFilters();
             render(true);
           }catch(error){
             $("#load-status").textContent="Não foi possível abrir esta categoria. Tente novamente.";
@@ -1262,6 +1293,8 @@
       state.movies.forEach((item,index)=>{item.catalogOrder=index;});
       state.movieById=new Map(state.movies.map(item=>[item.id,item]));
       state.movieCatalogLoaded=true;
+      state.movieActiveItems=null;
+      state.movieCategoryCache.clear();
       applyMovieLaunches(state.movies);
       state.sortedCache.movies=null;
       return state.movies;
@@ -1376,7 +1409,7 @@
       showMovieHomeShelves();
       return;
     }
-    let items=state.view==="movies"?state.movies.slice():sortedItems(allItems(),isSeries);
+    let items=state.view==="movies"?(state.movieCatalogLoaded?state.movies.slice():(state.movieActiveItems||[]).slice()):sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
     if(state.query){
@@ -1388,7 +1421,7 @@
     }
     if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
-    if(state.view==="movies"&&(state.category||state.categoryView||state.year)&&!state.query)items=sortMovieShelfItems(items);
+    if(state.view==="movies"&&(state.category||state.categoryView||state.year)&&!state.query&&state.movieCatalogLoaded)items=sortMovieShelfItems(items);
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
@@ -1402,9 +1435,9 @@
     try{
       $("#load-status").textContent="Preparando detalhes…";
       if(!isSeries&&item.homeOnly){
-        await loadMoviesCatalog();
+        await loadMovieCategory(item.group);
         item=state.movieById.get(item.id);
-        if(!item)throw new Error("Filme não encontrado no catálogo completo.");
+        if(!item)throw new Error("Filme não encontrado no índice da categoria.");
       }
       if(isSeries)await ensureSeriesEpisodes(item);else await ensureMovieDetails(item);
       await ensureSynopsis(item,isSeries);
@@ -1858,9 +1891,10 @@
     // O índice compacto inicializa alternatives como []; só usar a lista local
     // quando ela realmente contém fontes carregadas do shard.
     if(Array.isArray(item.alternatives)&&item.alternatives.length)return item.alternatives;
-    if(!state.movies.length)return [];
+    const knownMovies=[...state.movieById.values()];
+    if(!knownMovies.length)return [];
     const yearA=yearOf(item,false);
-    return state.movies.filter(candidate=>{
+    return knownMovies.filter(candidate=>{
       if(candidate===item||!candidate.url||candidate.url===item.url)return false;
       const yearB=yearOf(candidate,false);
       if(yearA&&yearB&&yearA!==yearB)return false;
@@ -1928,7 +1962,7 @@
   }
   function canOfferExternalMovie(url){
     if(activeProgress?.kind!=="movies"||state.view!=="movies"||sourceAlternatives.length!==0||!/z\.newlive/i.test(String(url||"")))return false;
-    const movie=state.movies.find(item=>item.url===url);
+    const movie=[...state.movieById.values()].find(item=>item.url===url);
     return !!movie&&findMovieAlternatives(movie).length===0;
   }
   function offerExternalPlayback(url,queue,index){
@@ -2730,11 +2764,14 @@
         return;
       }
       if(view==="movies"){
-        const needsFull=Boolean(state.query||state.category||state.year||state.categoryView);
-        if(needsFull){
-          $("#load-status").textContent="Carregando catálogo de filmes…";
+        if(state.query||(state.year&&!state.category)){
+          $("#load-status").textContent="Carregando catálogo para a busca e os filtros…";
           await loadMoviesCatalog();
+        }else if(state.category){
+          $("#load-status").textContent="Carregando categoria…";
+          state.movieActiveItems=await loadMovieCategory(state.category);
         }else{
+          state.movieActiveItems=null;
           await loadMovieHomeCatalog();
         }
         if(token!==viewSwitchToken)return;
@@ -2758,10 +2795,18 @@
     state.category=e.target.value;state.categoryView="";state.page=1;
     try{
       if(state.view==="movies"&&!state.movieCatalogLoaded){
-        $("#load-status").textContent="Carregando catálogo completo…";
-        await loadMoviesCatalog();
-        if(state.view!=="movies")return;
-        populateFilters(state.movies,false);
+        if(state.category){
+          $("#load-status").textContent="Carregando categoria…";
+          state.movieActiveItems=await loadMovieCategory(state.category);
+          populateMovieHomeFilters();
+        }else if(state.year){
+          $("#load-status").textContent="Carregando filmes do ano selecionado…";
+          await loadMoviesCatalog();
+          populateFilters(state.movies,false);
+        }else{
+          state.movieActiveItems=null;
+          populateMovieHomeFilters();
+        }
       }
       render(true);
     }catch(error){
@@ -2773,10 +2818,17 @@
     state.year=e.target.value;state.categoryView="";state.page=1;
     try{
       if(state.view==="movies"&&!state.movieCatalogLoaded){
-        $("#load-status").textContent="Carregando catálogo completo…";
-        await loadMoviesCatalog();
-        if(state.view!=="movies")return;
-        populateFilters(state.movies,false);
+        if(state.category){
+          $("#load-status").textContent="Filtrando categoria por ano…";
+          state.movieActiveItems=await loadMovieCategory(state.category);
+        }else if(state.year){
+          $("#load-status").textContent="Carregando filmes do ano selecionado…";
+          await loadMoviesCatalog();
+          populateFilters(state.movies,false);
+        }else{
+          state.movieActiveItems=null;
+          populateMovieHomeFilters();
+        }
       }
       render(true);
     }catch(error){
