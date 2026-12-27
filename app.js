@@ -1051,17 +1051,18 @@
     // Assim, categorias com 10 ou 23 títulos também exibem 8 cards.
     return Array.from({length:batchSize},(_,offset)=>items[(start+offset)%items.length]);
   }
+  function compareMovieByYearAndRating(a,b){
+    const yearA=Number(yearOf(a,false))||0;
+    const yearB=Number(yearOf(b,false))||0;
+    const ratingA=Number(ratingOf(a,false))||0;
+    const ratingB=Number(ratingOf(b,false))||0;
+    // Primeiro os lançamentos mais recentes; no mesmo ano, a maior nota TMDB.
+    // Em caso de empate, preserva a ordem original do catálogo.
+    return (yearB-yearA)||(ratingB-ratingA);
+  }
   function sortMovieShelfItems(items){
     if(state.view!=="movies")return items;
-    items.sort((a,b)=>{
-      const yearA=Number(yearOf(a,false))||0;
-      const yearB=Number(yearOf(b,false))||0;
-      const ratingA=Number(ratingOf(a,false))||0;
-      const ratingB=Number(ratingOf(b,false))||0;
-      // Primeiro os lançamentos mais recentes; no mesmo ano, a maior nota TMDB.
-      // Em caso de empate, mantém a ordem original do catálogo (sort estável).
-      return (yearB-yearA)||(ratingB-ratingA);
-    });
+    items.sort(compareMovieByYearAndRating);
     return items;
   }
   function showShelves(items,isSeries){
@@ -1211,7 +1212,7 @@
     }
     if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
-    if(state.view==="movies"&&state.category==="Lançamentos 2026")items.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
+    if(state.view==="movies"&&(state.category||state.categoryView))items.sort(compareMovieByYearAndRating);
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
