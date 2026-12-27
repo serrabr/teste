@@ -38,6 +38,17 @@ function metaItem(line){
 function metaMap(text){const map=new Map();for(const line of text.split(/\r?\n/)){const x=metaItem(line);if(!x)continue;map.set(norm(x.entry),x);map.set(norm(x.title.replace(/\s*\(\d{4}\)$/,"")),x);}return map;}
 function getMeta(map,title){return map.get(norm(title))||map.get(norm(String(title).replace(/\s*\(\d{4}\)$/,"")))||{};}
 function row(values){return values.map(enc).join("\t")+"\n";}
+function buildMovieRanking(text){
+ const output=[];
+ const pattern=/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*⭐[\d.]+\s*\(\d+\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/;
+ for(const line of text.split(/\r?\n/)){
+  const match=line.match(pattern);if(!match)continue;
+  let category=match[5].replace(/^Filmes\s*\|\s*/i,"").trim();
+  if(norm(category)==="lancamentos")category="Mais Pedidos";
+  output.push(row([category,Number(match[1]),match[3].trim(),match[4].trim()]).trimEnd());
+ }
+ return output.join("\n")+"\n";
+}
 async function buildMeta(raw,folder){
  const lines=raw.split(/\r?\n/).filter(x=>/Titulo:\s*/.test(x)),index=[];
  for(let start=0;start<lines.length;start+=250){
@@ -53,7 +64,7 @@ async function buildMeta(raw,folder){
 
 await rm(OUT,{recursive:true,force:true});
 await mkdir(OUT,{recursive:true});
-const movieMetaText=await source("detalhes.txt"),seriesMetaText=await source("detalhes_series.txt");
+const movieMetaText=await source("detalhes.txt"),seriesMetaText=await source("detalhes_series.txt"),movieRankingText=await source("filmes_ordenados.txt");
 const movieMeta=metaMap(movieMetaText),seriesMeta=metaMap(seriesMetaText);
 await buildMeta(movieMetaText,"metadata/movies");
 await buildMeta(seriesMetaText,"metadata/series");
@@ -80,6 +91,7 @@ for(let start=0;start<movies.length;start+=240){
  await gzip("movies/details-"+shard+".m3u.gz",data);
 }
 await plain("movies/index.txt",movieIndex.join("\n")+"\n");
+await gzip("movies/ranking.txt.gz",buildMovieRanking(movieRankingText));
 
 const logoText=await source("series_logos.txt"),logos=new Map();
 for(const line of logoText.split(/\r?\n/)){const p=line.indexOf("\t");if(p<0)continue;const raw=line.slice(0,p).replace(/^#+/,"").trim(),url=line.slice(p+1).trim();if(!raw||!/^https?:\/\//i.test(url))continue;const base=raw.replace(/\s+S\d{1,2}E\d{1,3}\b.*$/i,"").trim(),key=norm(base);if(key&&!logos.has(key))logos.set(key,url);}
