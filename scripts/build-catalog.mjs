@@ -15,6 +15,14 @@ const attr=(s,k)=>{const m=s.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:"";
 const titleOf=s=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[2].trim();const c=s.indexOf(",");return (c>=0?s.slice(c+1):attr(s,"tvg-name")).trim();};
 const addAttr=(s,k,v)=>{const m=s.match(/^(.*")\s*,(.*)$/);if(m)return m[1]+" "+k+'="'+v+'",'+m[2];const c=s.indexOf(",");return c>=0?s.slice(0,c)+" "+k+'="'+v+'"'+s.slice(c):s+" "+k+'="'+v+'"';};
 const movieKey=s=>norm(String(s??"").replace(/\.(mp4|mkv|avi|mov)$/i,"").replace(/\b(19|20)\d{2}\b/g," ").replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\b/gi," ").replace(/\b(dublado|legendado|dual.?audio|nacional|completo)\b/gi," "));
+const seriesCategoryName=group=>String(group??"").replace(/^(?:Filmes|Séries)\\s*\\|\\s*/i,"").trim();
+const isNonTurkishNovelGroup=group=>{
+ const category=norm(seriesCategoryName(group));
+ return category.startsWith("novel")&&!category.includes("turc");
+};
+const preferSeriesGroup=(current,candidate)=>
+ isNonTurkishNovelGroup(candidate)&&!isNonTurkishNovelGroup(current)?candidate:current;
+
 async function source(path){const value=await readFile(join(ROOT,path),"utf8");digest.update(path).update("\0").update(value);return value;}
 async function plain(path,value){const target=join(OUT,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,value,"utf8");}
 async function gzip(path,value){const target=join(OUT,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,gzipSync(value,{level:6}));}
@@ -80,7 +88,7 @@ for(const path of SERIES){
  for(const e of entries(await source(path))){
   const m=e.title.match(/^(.*?)\s+S(\d{1,2})E(\d{1,3})\b/i),base=(m?m[1]:e.title).trim(),key=norm(base);
   if(!seriesMap.has(key))seriesMap.set(key,{key,id:"s"+createHash("sha1").update(key).digest("hex").slice(0,14),title:base,logo:logos.get(key)||attr(e.info,"tvg-logo"),group:attr(e.info,"group-title")||"Séries | Outros",entries:[],episodeKeys:new Set()});
-  const item=seriesMap.get(key),logo=logos.get(key)||attr(e.info,"tvg-logo");if(!item.logo||logos.has(key))item.logo=logo;
+  const item=seriesMap.get(key),logo=logos.get(key)||attr(e.info,"tvg-logo"),entryGroup=attr(e.info,"group-title")||"Séries | Outros";item.group=preferSeriesGroup(item.group,entryGroup);if(!item.logo||logos.has(key))item.logo=logo;
   item.entries.push(e);item.episodeKeys.add((m?m[2]:"1")+":"+(m?m[3]:item.entries.length));
  }
 }
