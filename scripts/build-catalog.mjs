@@ -33,7 +33,7 @@ function entries(text){
 }
 function metaItem(line){
  const title=(line.match(/Titulo:\s*(.*?)\s*\|/)||[])[1];if(!title)return null;
- return {line,title,entry:(line.match(/Entrada:\s*(.*)$/)||[])[1]||title,year:(title.match(/\((\d{4})\)/)||[])[1]||"",rating:(line.match(/Nota TMDB:\s*([\d.]+)/)||[])[1]||"",genres:(line.match(/Gêneros:\s*(.*?)\s*\|/)||[])[1]||""};
+ return {line,title,entry:(line.match(/Entrada:\s*(.*)$/)||[])[1]||title,year:(title.match(/\((\d{4})\)/)||[])[1]||"",rating:(line.match(/Nota TMDB:\s*([\d.]+)/)||[])[1]||"",genres:(line.match(/Gêneros:\s*(.*?)\s*\|/)||[])[1]||"",synopsis:(line.match(/Sinopse:\s*(.*?)\s*\|\s*Entrada:/)||[])[1]||""};
 }
 function metaMap(text){const map=new Map();for(const line of text.split(/\r?\n/)){const x=metaItem(line);if(!x)continue;map.set(norm(x.entry),x);map.set(norm(x.title.replace(/\s*\(\d{4}\)$/,"")),x);}return map;}
 function getMeta(map,title){return map.get(norm(title))||map.get(norm(String(title).replace(/\s*\(\d{4}\)$/,"")))||{};}
@@ -69,7 +69,7 @@ function similarLaunchMovieTitle(a,b){
  if(!A.size||!B.size)return false;
  return [...A].filter(token=>B.has(token)).length/Math.max(A.size,B.size)>=.8;
 }
-function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFiles){
+function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFiles,movieMeta){
  const ranking=new Map();
  const pattern=/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*⭐([\d.]+)\s*\((\d+)\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/;
  for(const line of rankingText.split(/\r?\n/)){
@@ -119,10 +119,11 @@ function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFil
  const rank=new Map(MOVIE_CATEGORY_ORDER.map((name,index)=>[norm(name),index]));
  const categories=[...buckets.entries()].map(([name,items],position)=>({name,count:items.length,position,rank:rank.get(norm(name))??Number.MAX_SAFE_INTEGER}));
  categories.sort((a,b)=>a.rank-b.rank||a.position-b.position);
- const record=row=>({
+ const record=(row,withSynopsis=false)=>({
   id:row.item.id,title:row.item.title,logo:row.item.logo||"",
   group:row.item.group,m3uYear:row.year,rating:row.rating,
-  genres:row.item.genres||"",shard:row.item.shard,catalogOrder:row.catalogOrder
+  genres:row.item.genres||"",shard:row.item.shard,catalogOrder:row.catalogOrder,
+  ...(withSynopsis?{synopsis:getMeta(movieMeta,row.item.title).synopsis||""}:{})
  });
  const shelves=categories.map(category=>{
   const ordered=buckets.get(category.name).slice().sort((a,b)=>
@@ -145,7 +146,7 @@ function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFil
  for(const entry of heroEntries){
   const candidates=prepared.filter(row=>row.year==="2026"&&!usedHero.has(row.item.id)&&similarMovieTitle(row.item.title,entry.title));
   candidates.sort((a,b)=>Number(movieKey(b.item.title)===movieKey(entry.title))-Number(movieKey(a.item.title)===movieKey(entry.title))||a.catalogOrder-b.catalogOrder);
-  if(candidates.length){heroItems.push(record(candidates[0]));usedHero.add(candidates[0].item.id);}
+  if(candidates.length){heroItems.push(record(candidates[0],true));usedHero.add(candidates[0].item.id);}
  }
  return {total:movies.length,categories:categories.map(({name,count})=>({name,count})),years:[...years].sort((a,b)=>Number(b)-Number(a)),shelves,heroItems};
 }
@@ -199,6 +200,7 @@ const movies=[...movieGroups.values()],movieIndex=["#FILMY-MOVIES-V1"];
 for(let start=0;start<movies.length;start+=240){
  const shard=String(Math.floor(start/240)+1).padStart(4,"0"),page=movies.slice(start,start+240);let data="#EXTM3U\n";
  for(const item of page){
+  item.shard=shard;
   movieIndex.push(row([item.id,item.title,item.logo,item.group,item.year,item.rating,item.genres,shard]).trimEnd());
   for(const e of item.entries)data+=addAttr(e.info,"filmy-id",item.id)+"\n"+e.url+"\n";
  }
@@ -207,7 +209,7 @@ for(let start=0;start<movies.length;start+=240){
 await gzip("movies/index.txt.gz",movieIndex.join("\n")+"\n");
 await gzip("movies/ranking.txt.gz",buildMovieRanking(movieRankingText));
 const movieHeroAssetFiles=await readdir(join(ROOT,"Logo Filmes 2026"));
-const movieHomeIndex=buildMovieHomeIndex(movies,movieRankingText,movieLaunchText,movieHeroText,movieHeroAssetFiles);
+const movieHomeIndex=buildMovieHomeIndex(movies,movieRankingText,movieLaunchText,movieHeroText,movieHeroAssetFiles,movieMeta);
 await gzip("movies/home.json.gz",JSON.stringify(movieHomeIndex));
 
 const logoText=await source("series_logos.txt"),logos=new Map();

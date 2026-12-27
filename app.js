@@ -819,13 +819,14 @@
   }
   function setHero(item,isSeries){
     if(!item)return;const meta=metadata(item,isSeries);
+    const heroSynopsis=!isSeries&&item.synopsis?item.synopsis:meta.synopsis;
     $("#hero-poster").style.backgroundImage='url("'+(item.heroImage||poster(item))+'")';
     $("#hero-kicker").textContent=state.view==="novelas"?"NOVELA EM DESTAQUE":isSeries?"SÉRIE EM DESTAQUE":"FILME EM DESTAQUE";
     $("#hero-title").textContent=item.title;
     const y=yearOf(item,isSeries),r=ratingOf(item,isSeries);
     $("#hero-meta").innerHTML=[y,r?'<span class="rating">★ '+esc(r)+'</span>':""].filter(Boolean).join("<span>•</span>");
-    $("#hero-description").textContent=meta.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";
-    ensureSynopsis(item,isSeries).then(updated=>{if(heroItems[heroIndex]?.key===item.key)$("#hero-description").textContent=updated.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";}).catch(()=>{});
+    $("#hero-description").textContent=heroSynopsis||"Explore o catálogo e descubra seu próximo título favorito.";
+    if(!heroSynopsis)ensureSynopsis(item,isSeries).then(updated=>{if(heroItems[heroIndex]?.key===item.key)$("#hero-description").textContent=updated.synopsis||"Explore o catálogo e descubra seu próximo título favorito.";}).catch(()=>{});
     const heroPlay=$("#hero-play");
     heroPlay.hidden=false;
     heroPlay.removeAttribute("hidden");
