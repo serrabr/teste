@@ -2,6 +2,7 @@
   const ROOT = new URL("./catalog/", document.baseURI).href;
   const liveFile = "CanaisOn.m3u";
   let movieCatalogPromise = null;
+  let movieCatalogOrder = new Map();
   let seriesCatalogPromise = null;
   let movieMetaIndexPromise = null;
   let seriesMetaIndexPromise = null;
@@ -37,6 +38,7 @@
   let cacheVersion = "development";
   let cacheInitPromise = null;
   let cacheDbPromise = null;
+  let cacheEvictionScheduled = false;
   let catalogWorker = null;
   let workerSequence = 0;
   const workerRequests = new Map();
@@ -68,27 +70,66 @@
     if (cacheInitPromise) return cacheInitPromise;
     cacheInitPromise = (async () => {
       try {
-        const response = await fetch(ROOT + "version.txt", { cache: "no-store" });
-        if (response.ok) cacheVersion = (await response.text()).trim() || "development";
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2500);
+        try {
+          const response = await fetch(ROOT + "version.txt", { cache: "no-store", signal: controller.signal });
+          if (response.ok) cacheVersion = (await response.text()).trim() || "development";
+        } finally {
+          clearTimeout(timeout);
+        }
       } catch (error) {
         console.warn("Versão do catálogo indisponível; usando cache local sem versão.", error);
       }
-      try {
-        const db = await openCatalogDB();
+
+      // A limpeza do cache é feita em segundo plano. Nunca leia toda a base
+      // IndexedDB antes de mostrar a primeira tela do catálogo.
+      void openCatalogDB().then(db => {
         if (!db) return;
-        const tx = db.transaction(CACHE_STORE, "readonly");
-        const all = await requestResult(tx.objectStore(CACHE_STORE).getAll());
-        const stale = all.filter(entry => entry.version !== cacheVersion);
-        if (stale.length) {
-          const cleanup = db.transaction(CACHE_STORE, "readwrite");
-          const store = cleanup.objectStore(CACHE_STORE);
-          stale.forEach(entry => store.delete(entry.key));
-        }
-      } catch (error) {
-        console.warn("Não foi possível preparar o cache local.", error);
-      }
+        setTimeout(() => {
+          try {
+            const cleanup = db.transaction(CACHE_STORE, "readwrite");
+            const request = cleanup.objectStore(CACHE_STORE).openCursor();
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (!cursor) return;
+              if (cursor.value.version !== cacheVersion) cursor.delete();
+              cursor.continue();
+            };
+            request.onerror = () => console.warn("Não foi possível limpar versões antigas do cache.");
+          } catch (error) {
+            console.warn("Limpeza do cache local adiada.", error);
+          }
+        }, 5000);
+      }).catch(error => console.warn("Cache local indisponível.", error));
     })();
     return cacheInitPromise;
+  }
+
+  function scheduleCatalogCacheEviction(db) {
+    if (cacheEvictionScheduled) return;
+    cacheEvictionScheduled = true;
+    setTimeout(async () => {
+      try {
+        const read = db.transaction(CACHE_STORE, "readonly");
+        const all = await requestResult(read.objectStore(CACHE_STORE).getAll());
+        const current = all.filter(entry => entry.version === cacheVersion);
+        let total = current.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
+        if (total <= CACHE_MAX_BYTES) return;
+        const oldest = current.sort((a, b) => a.usedAt - b.usedAt);
+        const cleanup = db.transaction(CACHE_STORE, "readwrite");
+        const store = cleanup.objectStore(CACHE_STORE);
+        for (const entry of oldest) {
+          if (total <= CACHE_MAX_BYTES) break;
+          store.delete(entry.key);
+          total -= entry.bytes || 0;
+        }
+      } catch (error) {
+        console.warn("Não foi possível limitar o cache local.", error);
+      } finally {
+        cacheEvictionScheduled = false;
+      }
+    }, 1200);
   }
 
   async function saveCatalogCache(db, path, text) {
@@ -103,18 +144,10 @@
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error);
       });
-      const read = db.transaction(CACHE_STORE, "readonly");
-      const all = await requestResult(read.objectStore(CACHE_STORE).getAll());
-      let total = all.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
-      if (total <= CACHE_MAX_BYTES) return;
-      const old = all.filter(entry => entry.version === cacheVersion).sort((a, b) => a.usedAt - b.usedAt);
-      const cleanup = db.transaction(CACHE_STORE, "readwrite");
-      const store = cleanup.objectStore(CACHE_STORE);
-      for (const entry of old) {
-        if (total <= CACHE_MAX_BYTES) break;
-        store.delete(entry.key);
-        total -= entry.bytes || 0;
-      }
+      // Vários arquivos podem ser gravados juntos na inicialização: agrupe
+      // a verificação de limite em uma única leitura, em vez de fazer getAll
+      // para cada arquivo carregado.
+      scheduleCatalogCacheEviction(db);
     } catch (error) {
       console.warn("Cache local indisponível; o catálogo continuará funcionando.", error);
     }
@@ -1033,23 +1066,13 @@
     }));
   }
   let shelfRenderToken=0;
-  function categoryRotationDay(){
-    const parts=new Intl.DateTimeFormat("en-CA",{
-      timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"
-    }).formatToParts(new Date());
-    const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
-    return Math.floor(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day))/86400000);
-  }
-  function rotatedCategoryItems(items,category){
-    if(state.view!=="movies"||category==="Lançamentos 2026")return items.slice(0,8);
+  function categoryShelfItems(items,category){
+    // Nas prateleiras de filmes, exiba sempre o primeiro bloco já ordenado
+    // por ano e nota TMDB. A rotação diária escondia os títulos prioritários.
+    if(state.view!=="movies")return items.slice(0,8);
+    if(category==="Lançamentos 2026")return items.slice(0,8);
     const batchSize=window.matchMedia("(max-width: 600px)").matches?6:8;
-    if(items.length<=batchSize)return items.slice();
-    const cycleLength=Math.ceil(items.length/batchSize);
-    const cycleDay=categoryRotationDay()%cycleLength;
-    const start=cycleDay*batchSize;
-    // Completa o último bloco continuando do início da categoria.
-    // Assim, categorias com 10 ou 23 títulos também exibem 8 cards.
-    return Array.from({length:batchSize},(_,offset)=>items[(start+offset)%items.length]);
+    return items.slice(0,batchSize);
   }
   function compareMovieByYearAndRating(a,b){
     const yearA=Number(yearOf(a,false))||0;
@@ -1057,8 +1080,12 @@
     const ratingA=Number(ratingOf(a,false))||0;
     const ratingB=Number(ratingOf(b,false))||0;
     // Primeiro os lançamentos mais recentes; no mesmo ano, a maior nota TMDB.
-    // Em caso de empate, preserva a ordem original do catálogo.
-    return (yearB-yearA)||(ratingB-ratingA);
+    const priority=(yearB-yearA)||(ratingB-ratingA);
+    if(priority)return priority;
+    // Desempate pela posição real no catálogo M3U, não por título alfabético.
+    const orderA=movieCatalogOrder.get(a.id||a.key);
+    const orderB=movieCatalogOrder.get(b.id||b.key);
+    return (orderA??Number.MAX_SAFE_INTEGER)-(orderB??Number.MAX_SAFE_INTEGER);
   }
   function sortMovieShelfItems(items){
     if(state.view!=="movies")return items;
@@ -1080,7 +1107,7 @@
       for(;index<end;index++){
         const [name,list]=orderedShelves[index];
         if(state.view==="movies")sortMovieShelfItems(list);
-        const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
+        const visible=categoryShelfItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
         fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
@@ -1099,6 +1126,7 @@
       const text=await fetchCatalogText("movies/index.txt");
       state.movies=parseCatalogIndex(text,false);
       state.movieById=new Map(state.movies.map(item=>[item.id,item]));
+      movieCatalogOrder=new Map(state.movies.map((item,index)=>[item.id||item.key,index]));
       state.sortedCache.movies=null;
       return state.movies;
     })();
@@ -1200,7 +1228,10 @@
     shelfRenderToken++;
     const isSeries=isSeriesView();
     if(state.view==="live"){renderLive();$("#section-title").textContent="Ao Vivo";$("#section-kicker").textContent="CANAIS DISPONÍVEIS";$("#result-count").textContent=state.live.length+" canais";$("#load-status").textContent="";return;}
-    let items=sortedItems(allItems(),isSeries);
+    // Filmes usam a ordem original do índice como base. Cada prateleira e
+    // cada categoria aplica depois a regra ano/nota TMDB, sem pré-ordenar
+    // alfabeticamente todo o catálogo na abertura da página.
+    let items=state.view==="movies"?state.movies.slice():sortedItems(allItems(),isSeries);
     if(state.view==="novelas")items=items.filter(x=>isNovelCategory(x)&&!isTurkishCategory(x));
     else if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x));
     if(state.query){
@@ -1212,7 +1243,7 @@
     }
     if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
-    if(state.view==="movies"&&(state.category||state.categoryView))items.sort(compareMovieByYearAndRating);
+    if(state.view==="movies"&&(state.category||state.categoryView||state.year)&&!state.query)items.sort(compareMovieByYearAndRating);
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
@@ -2657,9 +2688,9 @@
     const rankingPromise=loadMovieRanking();
     const catalogPromise=loadMoviesCatalog();
     const launchPromise=catalogPromise.then(()=>loadMovieLaunches()).then(()=>{
+      // Apenas prepara os grupos especiais; a tela é renderizada uma vez
+      // após o catálogo inicial, evitando duas montagens concorrentes.
       applyMovieLaunches(state.movies);
-      populateFilters(state.movies,false);
-      if(state.view==="movies"){render();refreshHeroCarousel(true);}
     }).catch(error=>console.warn("Lista de lançamentos indisponível.",error));
     await catalogPromise;
     populateFilters(state.movies,false);
