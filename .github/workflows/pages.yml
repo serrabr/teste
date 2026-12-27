@@ -42,7 +42,7 @@ jobs:
       - name: Preparar arquivos do site
         run: |
           mkdir -p public
-          cp index.html styles.css app.js epg.js epg-map.json catalog-worker.js public/
+          cp index.html styles.css app.js epg.js epg-map.json catalog-worker.js dorama.png public/
           cp -R "Logo Filmes 2026" public/
           cp -R "Logo Series 2026" "Logo Novelas" public/
           node scripts/build-catalog.mjs
