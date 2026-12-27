@@ -2432,7 +2432,7 @@
   }
   let viewSwitchToken=0,liveLoadPromise=null;
   async function changeView(view,source="top"){
-    if(state.view!==view)saveViewState(state.view);
+    if(state.view!==view){saveViewState(state.view);$(".topbar").classList.remove("search-open");$("#search-toggle").setAttribute("aria-expanded","false");}
     if(view!=="live")window.FilmyEPG?.setChannel(null);
     if(state.view!==view&&$("#player-modal").classList.contains("open"))closePlayer();
     const token=++viewSwitchToken;
