@@ -1,4 +1,7 @@
 const attr=(line,key)=>{const m=line.match(new RegExp(key+'="([^"]*)"'));return m?m[1]:"";};
+const decode=value=>{try{return decodeURIComponent(value||"");}catch{return value||"";}};
+const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const movieKey=value=>normalize(String(value||"").replace(/\.(mp4|mkv|avi|mov)$/i,"").replace(/\b(19|20)\d{2}\b/g," ").replace(/\b(2160p|1080p|720p|480p|4k|uhd|web.?dl|bluray|brrip|hdtv)\b/gi," ").replace(/\b(dublado|legendado|dual.?audio|nacional|completo)\b/gi," "));
 const extractYear=value=>{const m=String(value||"").match(/(?:^|[\s(\[\-–])((?:19|20)\d{2})(?:[)\]])?\s*$/);return m?m[1]:"";};
 function parseM3U(text){
  const lines=text.split(/\r?\n/),out=[];
@@ -11,6 +14,36 @@ function parseM3U(text){
  }
  return out;
 }
+function parseMovieIndex(text){
+ const items=[];
+ for(const line of text.split(/\r?\n/)){
+  if(!line||line.startsWith("#"))continue;
+  const fields=line.split("\t").map(decode);
+  const [id,title,logo,group,year,rating,genres,shard]=fields;
+  if(!id||!title)continue;
+  items.push({id,key:id,title,logo,group,m3uYear:year||"",rating,genres,shard,detailsLoaded:false,alternatives:[]});
+ }
+ return items;
+}
+function parseMovieRanking(text){
+ const byTitle=new Map();
+ for(const line of text.split(/\r?\n/)){
+  if(!line)continue;
+  const fields=line.split("\t").map(decode);
+  const [catalogTitle,tmdbTitle,releaseDate,rating]=fields;
+  const year=String(releaseDate||"").slice(0,4);
+  if(!/^\d{4}$/.test(year)||!rating)continue;
+  const tmdb={year,rating};
+  const aliases=new Set([movieKey(catalogTitle),movieKey(tmdbTitle)]);
+  for(const key of aliases){
+   if(!key)continue;
+   let years=byTitle.get(key);
+   if(!years){years=new Map();byTitle.set(key,years);}
+   if(!years.has(year))years.set(year,tmdb);
+  }
+ }
+ return {byTitle};
+}
 function parseMeta(text){
  const out=[];
  for(const line of text.split(/\r?\n/)){
@@ -21,6 +54,13 @@ function parseMeta(text){
 }
 self.onmessage=event=>{
  const {id,task,text}=event.data||{};
- try{self.postMessage({id,result:task==="parseMeta"?parseMeta(text||""):parseM3U(text||"")});}
+ try{
+  let result;
+  if(task==="parseMeta")result=parseMeta(text||"");
+  else if(task==="parseMovieIndex")result=parseMovieIndex(text||"");
+  else if(task==="parseMovieRanking")result=parseMovieRanking(text||"");
+  else result=parseM3U(text||"");
+  self.postMessage({id,result});
+ }
  catch(error){self.postMessage({id,error:String(error?.message||error)});}
 };

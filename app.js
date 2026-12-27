@@ -2,7 +2,7 @@
   const ROOT = new URL("./catalog/", document.baseURI).href;
   const liveFile = "CanaisOn.m3u";
   let movieCatalogPromise = null;
-  let movieCatalogOrder = new Map();
+  let movieSortCache = new WeakMap();
   let seriesCatalogPromise = null;
   let movieMetaIndexPromise = null;
   let seriesMetaIndexPromise = null;
@@ -34,6 +34,7 @@
 
   const CACHE_DB_NAME = "filmy-catalog-cache";
   const CACHE_STORE = "assets";
+  const CACHE_META_STORE = "assetMeta";
   const CACHE_MAX_BYTES = 32 * 1024 * 1024;
   let cacheVersion = "development";
   let cacheInitPromise = null;
@@ -47,12 +48,18 @@
     if (cacheDbPromise) return cacheDbPromise;
     cacheDbPromise = new Promise(resolve => {
       if (!("indexedDB" in window)) return resolve(null);
-      const request = indexedDB.open(CACHE_DB_NAME, 1);
-      request.onupgradeneeded = () => {
+      const request = indexedDB.open(CACHE_DB_NAME, 2);
+      request.onupgradeneeded = event => {
         const db = request.result;
         if (!db.objectStoreNames.contains(CACHE_STORE)) db.createObjectStore(CACHE_STORE, { keyPath: "key" });
+        if (!db.objectStoreNames.contains(CACHE_META_STORE)) db.createObjectStore(CACHE_META_STORE, { keyPath: "key" });
+        if (event.oldVersion === 1) request.transaction.objectStore(CACHE_STORE).clear();
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
       request.onerror = () => resolve(null);
       request.onblocked = () => resolve(null);
     });
@@ -69,31 +76,37 @@
   async function initCatalogCache() {
     if (cacheInitPromise) return cacheInitPromise;
     cacheInitPromise = (async () => {
+      const dbPromise = openCatalogDB();
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2500);
+        const timeout = setTimeout(() => controller.abort(), 1500);
         try {
           const response = await fetch(ROOT + "version.txt", { cache: "no-store", signal: controller.signal });
-          if (response.ok) cacheVersion = (await response.text()).trim() || "development";
+          if (!response.ok) throw new Error("Versão do catálogo indisponível.");
+          cacheVersion = (await response.text()).trim() || "development";
         } finally {
           clearTimeout(timeout);
         }
       } catch (error) {
-        console.warn("Versão do catálogo indisponível; usando cache local sem versão.", error);
+        cacheVersion = "uncached-" + Date.now();
+        console.warn("Versão do catálogo indisponível; evitando reutilizar cache local antigo.", error);
       }
-
-      // A limpeza do cache é feita em segundo plano. Nunca leia toda a base
-      // IndexedDB antes de mostrar a primeira tela do catálogo.
-      void openCatalogDB().then(db => {
+      // A limpeza percorre somente metadados pequenos, nunca os textos dos arquivos.
+      void dbPromise.then(db => {
         if (!db) return;
         setTimeout(() => {
           try {
-            const cleanup = db.transaction(CACHE_STORE, "readwrite");
-            const request = cleanup.objectStore(CACHE_STORE).openCursor();
+            const cleanup = db.transaction([CACHE_STORE, CACHE_META_STORE], "readwrite");
+            const assets = cleanup.objectStore(CACHE_STORE);
+            const metadata = cleanup.objectStore(CACHE_META_STORE);
+            const request = metadata.openCursor();
             request.onsuccess = () => {
               const cursor = request.result;
               if (!cursor) return;
-              if (cursor.value.version !== cacheVersion) cursor.delete();
+              if (cursor.value.version !== cacheVersion) {
+                assets.delete(cursor.primaryKey);
+                cursor.delete();
+              }
               cursor.continue();
             };
             request.onerror = () => console.warn("Não foi possível limpar versões antigas do cache.");
@@ -111,17 +124,19 @@
     cacheEvictionScheduled = true;
     setTimeout(async () => {
       try {
-        const read = db.transaction(CACHE_STORE, "readonly");
-        const all = await requestResult(read.objectStore(CACHE_STORE).getAll());
+        const read = db.transaction(CACHE_META_STORE, "readonly");
+        const all = await requestResult(read.objectStore(CACHE_META_STORE).getAll());
         const current = all.filter(entry => entry.version === cacheVersion);
         let total = current.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
         if (total <= CACHE_MAX_BYTES) return;
         const oldest = current.sort((a, b) => a.usedAt - b.usedAt);
-        const cleanup = db.transaction(CACHE_STORE, "readwrite");
-        const store = cleanup.objectStore(CACHE_STORE);
+        const cleanup = db.transaction([CACHE_STORE, CACHE_META_STORE], "readwrite");
+        const assets = cleanup.objectStore(CACHE_STORE);
+        const metadata = cleanup.objectStore(CACHE_META_STORE);
         for (const entry of oldest) {
           if (total <= CACHE_MAX_BYTES) break;
-          store.delete(entry.key);
+          assets.delete(entry.key);
+          metadata.delete(entry.key);
           total -= entry.bytes || 0;
         }
       } catch (error) {
@@ -137,16 +152,14 @@
       const bytes = text.length * 2;
       if (!db || bytes > CACHE_MAX_BYTES) return;
       const key = cacheVersion + "|" + path;
-      const tx = db.transaction(CACHE_STORE, "readwrite");
-      tx.objectStore(CACHE_STORE).put({ key, path, version: cacheVersion, text, bytes, usedAt: Date.now() });
+      const tx = db.transaction([CACHE_STORE, CACHE_META_STORE], "readwrite");
+      tx.objectStore(CACHE_STORE).put({ key, path, version: cacheVersion, text, bytes });
+      tx.objectStore(CACHE_META_STORE).put({ key, path, version: cacheVersion, bytes, usedAt: Date.now() });
       await new Promise((resolve, reject) => {
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error);
       });
-      // Vários arquivos podem ser gravados juntos na inicialização: agrupe
-      // a verificação de limite em uma única leitura, em vez de fazer getAll
-      // para cada arquivo carregado.
       scheduleCatalogCacheEviction(db);
     } catch (error) {
       console.warn("Cache local indisponível; o catálogo continuará funcionando.", error);
@@ -155,16 +168,23 @@
 
   async function fetchCatalogText(path, options = {}) {
     await initCatalogCache();
-    const db = await openCatalogDB();
+    const dbPromise = openCatalogDB();
+    const db = await Promise.race([
+      dbPromise,
+      new Promise(resolve => setTimeout(() => resolve(null), 300))
+    ]);
     const key = cacheVersion + "|" + path;
     if (!options.fresh && db) {
       try {
         const tx = db.transaction(CACHE_STORE, "readonly");
         const record = await requestResult(tx.objectStore(CACHE_STORE).get(key));
         if (record && record.version === cacheVersion) {
-          const touch = db.transaction(CACHE_STORE, "readwrite");
-          record.usedAt = Date.now();
-          touch.objectStore(CACHE_STORE).put(record);
+          const touch = db.transaction(CACHE_META_STORE, "readwrite");
+          touch.objectStore(CACHE_META_STORE).put({
+            key, path, version: cacheVersion,
+            bytes: record.bytes || record.text.length * 2,
+            usedAt: Date.now()
+          });
           return record.text;
         }
       } catch (error) {
@@ -183,13 +203,14 @@
       text = await response.text();
     }
     if (db) void saveCatalogCache(db, path, text);
+    else void dbPromise.then(lateDb => { if (lateDb) void saveCatalogCache(lateDb, path, text); });
     return text;
   }
 
   function getCatalogWorker() {
     if (catalogWorker) return catalogWorker;
     try {
-      catalogWorker = new Worker(new URL("./catalog-worker.js", document.baseURI));
+      catalogWorker = new Worker(new URL("./catalog-worker.js?v=20261227-performance1", document.baseURI));
       catalogWorker.onmessage = event => {
         const pending = workerRequests.get(event.data?.id);
         if (!pending) return;
@@ -270,7 +291,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieRanking:new Map(),movieTmdbMeta:new Map(),movieRankingLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieTmdbMeta:{byTitle:new Map()},movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -430,8 +451,12 @@
   }
 
   async function ensureSynopsis(item,isSeries){
-    const indexPromise=isSeries?seriesMetaIndexPromise:movieMetaIndexPromise;
-    if(indexPromise)await indexPromise;
+    if(isSeries){
+      if(seriesMetaIndexPromise)await seriesMetaIndexPromise;
+    }else{
+      if(!movieMetaIndexPromise)movieMetaIndexPromise=loadMeta("metadata/movies/index.txt.gz",state.movieMeta);
+      await movieMetaIndexPromise;
+    }
     let meta=metadata(item,isSeries);
     if(meta.synopsis||!meta.shard)return meta;
     const kind=isSeries?"series":"movies",key=kind+"|"+meta.shard;
@@ -492,58 +517,49 @@
       state.movieEvaluation=new Map();
     }
   }
+  function parseMovieRankingText(text){
+    const byTitle=new Map();
+    for(const rawLine of text.split(/\r?\n/)){
+      if(!rawLine)continue;
+      const fields=rawLine.split("\t").map(decodeCatalogField);
+      const [catalogTitle,tmdbTitle,releaseDate,rating]=fields;
+      const year=String(releaseDate||"").slice(0,4);
+      if(!/^\d{4}$/.test(year)||!rating)continue;
+      const tmdb={year,rating};
+      for(const title of new Set([catalogTitle,tmdbTitle])){
+        const key=movieEvaluationKey(title);
+        if(!key)continue;
+        let years=byTitle.get(key);
+        if(!years){years=new Map();byTitle.set(key,years);}
+        if(!years.has(year))years.set(year,tmdb);
+      }
+    }
+    if(!byTitle.size)throw new Error("Índice TMDB dos filmes indisponível ou vazio");
+    return {byTitle};
+  }
   async function loadMovieRanking(){
     try{
       const text=await fetchCatalogText("movies/ranking.txt.gz");
-      const categories=new Map(),byTitle=new Map(),byTitleYear=new Map();
-      for(const rawLine of text.split(/\r?\n/)){
-        if(!rawLine)continue;
-        const fields=rawLine.split("\t").map(decodeCatalogField);
-        const [category,rawOrder,catalogTitle,tmdbTitle,releaseDate,rating,votes,score]=fields;
-        const order=Number(rawOrder),categoryKey=norm(category),year=String(releaseDate||"").slice(0,4);
-        if(!categoryKey||!Number.isFinite(order))continue;
-        if(!categories.has(categoryKey))categories.set(categoryKey,new Map());
-        const ranks=categories.get(categoryKey);
-        const tmdb={year,rating,votes:Number(votes)||0,score:Number(score)||0,releaseDate};
-        for(const title of [catalogTitle,tmdbTitle]){
-          const key=movieEvaluationKey(title);
-          if(!key)continue;
-          if(!ranks.has(key))ranks.set(key,order);
-          if(year)byTitleYear.set(key+"|"+year,tmdb);
-          if(!byTitle.has(key))byTitle.set(key,tmdb);
-          else if(byTitle.get(key).year!==year)byTitle.set(key,null);
-        }
-      }
-      if(!categories.size)throw new Error("Índice compacto de prioridade dos filmes indisponível ou vazio");
-      state.movieRanking=categories;
-      state.movieTmdbMeta={byTitle,byTitleYear};
+      const parsed=await runCatalogWorker("parseMovieRanking",text,()=>parseMovieRankingText(text));
+      if(!parsed?.byTitle?.size)throw new Error("Índice TMDB dos filmes indisponível ou vazio");
+      state.movieTmdbMeta=parsed;
     }catch(error){
-      console.warn("Prioridade dos filmes indisponível; mantendo os dados atuais do catálogo.",error);
-      state.movieRanking=new Map();
-      state.movieTmdbMeta={byTitle:new Map(),byTitleYear:new Map()};
+      console.warn("Índice TMDB dos filmes indisponível; usando os metadados do catálogo.",error);
+      state.movieTmdbMeta={byTitle:new Map()};
     }
-    state.movieRankingLoaded=true;
+    movieSortCache=new WeakMap();
   }
   function movieTmdbMetadata(item){
-    const index=state.movieTmdbMeta;
-    if(!index||!index.byTitle)return null;
+    const index=state.movieTmdbMeta?.byTitle;
+    if(!index)return null;
     const year=String(item.m3uYear||extractM3UYear(item.title)||"");
     for(const title of [item.title,item.base]){
       const key=movieEvaluationKey(title);
       if(!key)continue;
-      if(year&&index.byTitleYear.has(key+"|"+year))return index.byTitleYear.get(key+"|"+year);
-      const match=index.byTitle.get(key);
-      if(match)return match;
-    }
-    return null;
-  }
-  function movieShelfRankingOf(item,category){
-    const ranks=state.movieRanking.get(norm(category));
-    if(!ranks)return null;
-    const meta=metadata(item,false);
-    for(const title of [item.title,item.base,meta.entry,meta.title]){
-      const order=ranks.get(movieEvaluationKey(title));
-      if(order!==undefined)return order;
+      const versions=index.get(key);
+      if(!versions)continue;
+      if(year&&versions.has(year))return versions.get(year);
+      if(versions.size===1)return versions.values().next().value;
     }
     return null;
   }
@@ -1074,23 +1090,27 @@
     const batchSize=window.matchMedia("(max-width: 600px)").matches?6:8;
     return items.slice(0,batchSize);
   }
-  function compareMovieByYearAndRating(a,b){
-    const yearA=Number(yearOf(a,false))||0;
-    const yearB=Number(yearOf(b,false))||0;
-    const ratingA=Number(ratingOf(a,false))||0;
-    const ratingB=Number(ratingOf(b,false))||0;
-    // Primeiro os lançamentos mais recentes; no mesmo ano, a maior nota TMDB.
-    const priority=(yearB-yearA)||(ratingB-ratingA);
-    if(priority)return priority;
-    // Desempate pela posição real no catálogo M3U, não por título alfabético.
-    const orderA=movieCatalogOrder.get(a.id||a.key);
-    const orderB=movieCatalogOrder.get(b.id||b.key);
-    return (orderA??Number.MAX_SAFE_INTEGER)-(orderB??Number.MAX_SAFE_INTEGER);
+  function movieSortValues(item){
+    let values=movieSortCache.get(item);
+    if(values)return values;
+    values={
+      year:Number(yearOf(item,false))||0,
+      rating:Number(ratingOf(item,false))||0,
+      order:Number.isFinite(Number(item.catalogOrder))?Number(item.catalogOrder):Number.MAX_SAFE_INTEGER
+    };
+    movieSortCache.set(item,values);
+    return values;
   }
   function sortMovieShelfItems(items){
     if(state.view!=="movies")return items;
-    items.sort(compareMovieByYearAndRating);
-    return items;
+    return items.map((item,index)=>({item,index,values:movieSortValues(item)}))
+      .sort((a,b)=>
+        (b.values.year-a.values.year)||
+        (b.values.rating-a.values.rating)||
+        (a.values.order-b.values.order)||
+        (a.index-b.index)
+      )
+      .map(entry=>entry.item);
   }
   function showShelves(items,isSeries){
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
@@ -1106,8 +1126,8 @@
       const fragment=document.createDocumentFragment(),end=Math.min(index+3,orderedShelves.length);
       for(;index<end;index++){
         const [name,list]=orderedShelves[index];
-        if(state.view==="movies")sortMovieShelfItems(list);
-        const visible=categoryShelfItems(list,name),shelf=document.createElement("section");
+        const orderedList=state.view==="movies"?sortMovieShelfItems(list):list;
+        const visible=categoryShelfItems(orderedList,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
         fragment.appendChild(shelf);bindCards(shelf,visible,isSeries);
@@ -1123,10 +1143,10 @@
   async function loadMoviesCatalog(){
     if(movieCatalogPromise)return movieCatalogPromise;
     movieCatalogPromise=(async()=>{
-      const text=await fetchCatalogText("movies/index.txt");
-      state.movies=parseCatalogIndex(text,false);
+      const text=await fetchCatalogText("movies/index.txt.gz");
+      state.movies=await runCatalogWorker("parseMovieIndex",text,()=>parseCatalogIndex(text,false));
+      state.movies.forEach((item,index)=>{item.catalogOrder=index;});
       state.movieById=new Map(state.movies.map(item=>[item.id,item]));
-      movieCatalogOrder=new Map(state.movies.map((item,index)=>[item.id||item.key,index]));
       state.sortedCache.movies=null;
       return state.movies;
     })();
@@ -1243,7 +1263,7 @@
     }
     if(state.category)items=items.filter(x=>cleanCategory(x.group,isSeries)===state.category);
     if(state.year)items=items.filter(x=>yearOf(x,isSeries)===state.year);
-    if(state.view==="movies"&&(state.category||state.categoryView||state.year)&&!state.query)items.sort(compareMovieByYearAndRating);
+    if(state.view==="movies"&&(state.category||state.categoryView||state.year)&&!state.query)items=sortMovieShelfItems(items);
     $("#section-title").textContent=state.categoryView?state.categoryView:state.query?"Resultados":state.view==="novelas"?"Novelas":state.view==="live"?"Ao Vivo":isSeries?"Séries":"Filmes";
     $("#section-kicker").textContent=state.categoryView?"CATÁLOGO DA CATEGORIA":state.query?"BUSCA NO CATÁLOGO":state.view==="live"?"CANAIS DISPONÍVEIS":"";
     $("#result-count").textContent=items.length+" títulos";
@@ -2682,7 +2702,6 @@
     $("#hero").hidden=false;
     bindHeroCarousel();
     await initCatalogCache();
-    movieMetaIndexPromise=loadMeta("metadata/movies/index.txt",state.movieMeta);
     const evaluationPromise=loadMovieEvaluation();
     const movieHeroPromise=loadMovieHeroTitles();
     const rankingPromise=loadMovieRanking();
@@ -2696,7 +2715,7 @@
     populateFilters(state.movies,false);
     render();refreshHeroCarousel(true);
     $("#load-status").textContent="";
-    Promise.all([movieMetaIndexPromise,evaluationPromise,movieHeroPromise,launchPromise,rankingPromise]).then(()=>{
+    Promise.all([evaluationPromise,movieHeroPromise,launchPromise,rankingPromise]).then(()=>{
       if(state.view==="movies"){
         state.sortedCache.movies=null;
         populateFilters(state.movies,false);

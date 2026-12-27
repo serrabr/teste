@@ -43,13 +43,13 @@ function buildMovieRanking(text){
  const pattern=/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*⭐([\d.]+)\s*\((\d+)\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/;
  for(const line of text.split(/\r?\n/)){
   const match=line.match(pattern);if(!match)continue;
-  let category=match[8].replace(/^Filmes\s*\|\s*/i,"").trim();
-  if(norm(category)==="lancamentos")category="Mais Pedidos";
-  output.push(row([category,Number(match[1]),match[3].trim(),match[4].trim(),match[5],match[6],match[7],match[2]]).trimEnd());
+  // Só mantemos títulos, ano e nota TMDB: categoria e pontuação combinada
+  // não participam mais do carregamento nem da ordenação dos cards.
+  output.push(row([match[3].trim(),match[4].trim(),match[5],match[6],match[7]]).trimEnd());
  }
  return output.join("\n")+"\n";
 }
-async function buildMeta(raw,folder){
+async function buildMeta(raw,folder,compressedIndex=false){
  const lines=raw.split(/\r?\n/).filter(x=>/Titulo:\s*/.test(x)),index=[];
  for(let start=0;start<lines.length;start+=250){
   const shard=String(Math.floor(start/250)+1).padStart(4,"0"),page=lines.slice(start,start+250);
@@ -59,14 +59,16 @@ async function buildMeta(raw,folder){
    index.push(light);
   }
  }
- await plain(folder+"/index.txt",index.join("\n")+"\n");
+ const indexText=index.join("\n")+"\n";
+ if(compressedIndex)await gzip(folder+"/index.txt.gz",indexText);
+ else await plain(folder+"/index.txt",indexText);
 }
 
 await rm(OUT,{recursive:true,force:true});
 await mkdir(OUT,{recursive:true});
 const movieMetaText=await source("detalhes.txt"),seriesMetaText=await source("detalhes_series.txt"),movieRankingText=await source("filmes_ordenados.txt");
 const movieMeta=metaMap(movieMetaText),seriesMeta=metaMap(seriesMetaText);
-await buildMeta(movieMetaText,"metadata/movies");
+await buildMeta(movieMetaText,"metadata/movies",true);
 await buildMeta(seriesMetaText,"metadata/series");
 await gzip("detalhes.txt.gz",movieMetaText);
 await gzip("detalhes_series.txt.gz",seriesMetaText);
@@ -90,7 +92,7 @@ for(let start=0;start<movies.length;start+=240){
  }
  await gzip("movies/details-"+shard+".m3u.gz",data);
 }
-await plain("movies/index.txt",movieIndex.join("\n")+"\n");
+await gzip("movies/index.txt.gz",movieIndex.join("\n")+"\n");
 await gzip("movies/ranking.txt.gz",buildMovieRanking(movieRankingText));
 
 const logoText=await source("series_logos.txt"),logos=new Map();
