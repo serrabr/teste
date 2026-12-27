@@ -121,7 +121,7 @@ function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFil
  categories.sort((a,b)=>a.rank-b.rank||a.position-b.position);
  const usedFiles=new Set();
  for(const category of categories){
-  const base=norm(category.name).replace(/\\s+/g,"-")||"outros";
+  const base=norm(category.name).replace(/\s+/g,"-")||"outros";
   let file=base,suffix=2;
   while(usedFiles.has(file))file=base+"-"+suffix++;
   usedFiles.add(file);category.file=file;
