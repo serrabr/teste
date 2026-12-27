@@ -461,13 +461,13 @@
     try{
       const response=await fetch(new URL("./filmes_ordenados.txt",document.baseURI),{cache:"no-store"});
       if(!response.ok)throw new Error("Arquivo filmes_ordenados.txt indisponível");
-      const text=(await response.text()).replace(/^\\uFEFF/,"");
+      const text=(await response.text()).replace(/^\uFEFF/,"");
       const categories=new Map();
-      for(const rawLine of text.split(/\\r?\\n/)){
-        const match=rawLine.match(/^\\s*(\\d+)\\.\\s*\\[([\\d.]+)\\]\\s*(.*?)\\s*\\|\\s*TMDB:\\s*(.*?)\\s*\\|\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\|\\s*⭐[\\d.]+\\s*\\(\\d+\\s+votos\\)\\s*\\|\\s*cat:\\s*(.+?)\\s*$/);
+      for(const rawLine of text.split(/\r?\n/)){
+        const match=rawLine.match(/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*⭐[\d.]+\s*\(\d+\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/);
         if(!match)continue;
         const order=Number(match[1]),catalogTitle=match[3].trim(),tmdbTitle=match[4].trim();
-        let category=match[5].replace(/^Filmes\\s*\\|\\s*/i,"").trim();
+        let category=match[5].replace(/^Filmes\s*\|\s*/i,"").trim();
         if(norm(category)==="lancamentos")category="Mais Pedidos";
         const categoryKey=norm(category);
         if(!categoryKey)continue;
