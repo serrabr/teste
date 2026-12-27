@@ -1056,6 +1056,7 @@
             if(rankA!==null&&rankB!==null)return rankA-rankB;
             if(rankA!==null)return -1;
             if(rankB!==null)return 1;
+            if(name==="Lançamentos 2026")return (b.launch2026Date||"").localeCompare(a.launch2026Date||"");
             return 0;
           });
         }else if(state.view==="movies"&&name==="Lançamentos 2026"){
