@@ -459,18 +459,14 @@
   }
   async function loadMovieRanking(){
     try{
-      const response=await fetch(new URL("./filmes_ordenados.txt",document.baseURI),{cache:"no-store"});
-      if(!response.ok)throw new Error("Arquivo filmes_ordenados.txt indisponível");
-      const text=(await response.text()).replace(/^\uFEFF/,"");
+      const text=await fetchCatalogText("movies/ranking.txt.gz");
       const categories=new Map();
       for(const rawLine of text.split(/\r?\n/)){
-        const match=rawLine.match(/^\s*(\d+)\.\s*\[([\d.]+)\]\s*(.*?)\s*\|\s*TMDB:\s*(.*?)\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*⭐[\d.]+\s*\(\d+\s+votos\)\s*\|\s*cat:\s*(.+?)\s*$/);
-        if(!match)continue;
-        const order=Number(match[1]),catalogTitle=match[3].trim(),tmdbTitle=match[4].trim();
-        let category=match[5].replace(/^Filmes\s*\|\s*/i,"").trim();
-        if(norm(category)==="lancamentos")category="Mais Pedidos";
-        const categoryKey=norm(category);
-        if(!categoryKey)continue;
+        if(!rawLine)continue;
+        const fields=rawLine.split("\t").map(decodeCatalogField);
+        const [category,rawOrder,catalogTitle,tmdbTitle]=fields;
+        const order=Number(rawOrder),categoryKey=norm(category);
+        if(!categoryKey||!Number.isFinite(order))continue;
         if(!categories.has(categoryKey))categories.set(categoryKey,new Map());
         const ranks=categories.get(categoryKey);
         for(const title of [catalogTitle,tmdbTitle]){
@@ -478,7 +474,7 @@
           if(key&&!ranks.has(key))ranks.set(key,order);
         }
       }
-      if(!categories.size)throw new Error("Nenhum registro válido foi reconhecido em filmes_ordenados.txt");
+      if(!categories.size)throw new Error("Índice compacto de prioridade dos filmes indisponível ou vazio");
       state.movieRanking=categories;
     }catch(error){
       console.warn("Prioridade dos filmes indisponível; mantendo a ordem original do catálogo.",error);
