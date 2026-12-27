@@ -237,7 +237,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieRanking:new Map(),movieRankingLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieRanking:new Map(),movieTmdbMeta:new Map(),movieRankingLoaded:false,movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -460,27 +460,47 @@
   async function loadMovieRanking(){
     try{
       const text=await fetchCatalogText("movies/ranking.txt.gz");
-      const categories=new Map();
+      const categories=new Map(),byTitle=new Map(),byTitleYear=new Map();
       for(const rawLine of text.split(/\r?\n/)){
         if(!rawLine)continue;
         const fields=rawLine.split("\t").map(decodeCatalogField);
-        const [category,rawOrder,catalogTitle,tmdbTitle]=fields;
-        const order=Number(rawOrder),categoryKey=norm(category);
+        const [category,rawOrder,catalogTitle,tmdbTitle,releaseDate,rating,votes,score]=fields;
+        const order=Number(rawOrder),categoryKey=norm(category),year=String(releaseDate||"").slice(0,4);
         if(!categoryKey||!Number.isFinite(order))continue;
         if(!categories.has(categoryKey))categories.set(categoryKey,new Map());
         const ranks=categories.get(categoryKey);
+        const tmdb={year,rating,votes:Number(votes)||0,score:Number(score)||0,releaseDate};
         for(const title of [catalogTitle,tmdbTitle]){
           const key=movieEvaluationKey(title);
-          if(key&&!ranks.has(key))ranks.set(key,order);
+          if(!key)continue;
+          if(!ranks.has(key))ranks.set(key,order);
+          if(year)byTitleYear.set(key+"|"+year,tmdb);
+          if(!byTitle.has(key))byTitle.set(key,tmdb);
+          else if(byTitle.get(key).year!==year)byTitle.set(key,null);
         }
       }
       if(!categories.size)throw new Error("Índice compacto de prioridade dos filmes indisponível ou vazio");
       state.movieRanking=categories;
+      state.movieTmdbMeta={byTitle,byTitleYear};
     }catch(error){
-      console.warn("Prioridade dos filmes indisponível; mantendo a ordem original do catálogo.",error);
+      console.warn("Prioridade dos filmes indisponível; mantendo os dados atuais do catálogo.",error);
       state.movieRanking=new Map();
+      state.movieTmdbMeta={byTitle:new Map(),byTitleYear:new Map()};
     }
     state.movieRankingLoaded=true;
+  }
+  function movieTmdbMetadata(item){
+    const index=state.movieTmdbMeta;
+    if(!index||!index.byTitle)return null;
+    const year=String(item.m3uYear||extractM3UYear(item.title)||"");
+    for(const title of [item.title,item.base]){
+      const key=movieEvaluationKey(title);
+      if(!key)continue;
+      if(year&&index.byTitleYear.has(key+"|"+year))return index.byTitleYear.get(key+"|"+year);
+      const match=index.byTitle.get(key);
+      if(match)return match;
+    }
+    return null;
   }
   function movieShelfRankingOf(item,category){
     const ranks=state.movieRanking.get(norm(category));
@@ -631,8 +651,14 @@
     if(norm(cleanCategory(item.group,false))==="doramas curtos")return new URL("../dorama.png",ROOT).href;
     return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";
   }
-  function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
-  function ratingOf(item,isSeries){return metadata(item,isSeries).rating||item.rating||"";}
+  function yearOf(item,isSeries){
+    if(!isSeries){const tmdb=movieTmdbMetadata(item);if(tmdb?.year)return tmdb.year;}
+    return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";
+  }
+  function ratingOf(item,isSeries){
+    if(!isSeries){const tmdb=movieTmdbMetadata(item);if(tmdb?.rating)return tmdb.rating;}
+    return metadata(item,isSeries).rating||item.rating||"";
+  }
   function cleanCategory(group,isSeries){
     const name=(group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";
     if(isSeries)return name;
