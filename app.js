@@ -310,7 +310,7 @@
     });
   }
 
-  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieTmdbMeta:{byTitle:new Map()},movieHome:null,movieCatalogLoaded:false,movieActiveItems:null,movieCategoryCache:new Map(),movieCategoryPromises:new Map(),movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
+  const state = {view:"movies",liveCategory:"",liveUrl:"",liveTitle:"",movies:[],live:[],liveLoaded:false,episodes:[],seriesIndex:null,seriesIndexLoaded:false,seriesById:new Map(),seriesShardPromises:new Map(),seriesMetaLoaded:false,seriesLogos:new Map(),seriesLogosLoaded:false,sortedCache:{movies:null,series:null,live:null},movieMeta:new Map(),seriesMeta:new Map(),movieById:new Map(),movieShardPromises:new Map(),movieShardEntries:new Map(),metaShardPromises:new Map(),searchMetaPromises:new Map(),searchMetaLoaded:{movies:false,series:false},movieEvaluation:new Map(),seriesEvaluation:new Map(),seriesEvaluationLoaded:false,novelEvaluation:new Map(),novelEvaluationLoaded:false,movieTmdbMeta:{byTitle:new Map()},movieHome:null,movieCatalogLoaded:false,movieActiveItems:null,movieCategoryCache:new Map(),movieCategoryPromises:new Map(),movieLaunches:[],movieLaunchesLoaded:false,active:null,query:"",sort:"az",page:1,pageSize:24,category:"",year:"",categoryView:"",loading:false};
   let searchTimer=null;
   let heroItems=[];
   let heroIndex=0;
@@ -408,6 +408,20 @@
     }catch(e){console.warn("Metadados indisponíveis",e);return 0;}
   }
   function metadata(item,isSeries){const map=isSeries?state.seriesMeta:state.movieMeta;return map.get(norm(item.title))||map.get(norm(item.base||""))||{};}
+  function attachMovieShardEntries(shard,entries){
+    for(const entry of entries){
+      const target=state.movieById.get(entry.filmyId);
+      if(!target)continue;
+      if(!target.url)target.url=entry.url;
+      else if(entry.url&&entry.url!==target.url&&!target.alternatives.some(source=>source.url===entry.url)){
+        target.alternatives.push({title:entry.title,url:entry.url,logo:entry.logo||"",group:entry.group||""});
+      }
+      target.detailsLoaded=!!target.url;
+    }
+    for(const movie of state.movieById.values()){
+      if(String(movie.shard||"").padStart(4,"0")===shard)movie.detailsLoaded=!!movie.url;
+    }
+  }
   async function ensureMovieDetails(item){
     if(item.detailsLoaded&&item.url)return item;
     const shard=String(item.shard||"").padStart(4,"0");
@@ -416,20 +430,21 @@
       const promise=(async()=>{
         const text=await fetchCatalogText("movies/details-"+shard+".m3u.gz");
         const entries=await parseM3UAsync(text);
-        for(const entry of entries){
-          const target=state.movieById.get(entry.filmyId);
-          if(!target)continue;
-          if(!target.url)target.url=entry.url;
-          else if(entry.url&&entry.url!==target.url&&!target.alternatives.some(source=>source.url===entry.url)){
-            target.alternatives.push({title:entry.title,url:entry.url,logo:entry.logo||"",group:entry.group||""});
-          }
-          target.detailsLoaded=!!target.url;
-        }
-        for(const movie of state.movieById.values())if(movie.shard===shard)movie.detailsLoaded=!!movie.url;
+        state.movieShardEntries.set(shard,entries);
+        attachMovieShardEntries(shard,entries);
       })();
       state.movieShardPromises.set(shard,promise);
     }
-    await state.movieShardPromises.get(shard);
+    try{
+      await state.movieShardPromises.get(shard);
+    }catch(error){
+      state.movieShardPromises.delete(shard);
+      throw error;
+    }
+    // A shard may have been fetched before this category was loaded. Reapply its
+    // parsed entries so the newly indexed movie receives its URL and alternatives.
+    const entries=state.movieShardEntries.get(shard);
+    if(entries)attachMovieShardEntries(shard,entries);
     if(!item.url)throw new Error("Não foi possível localizar o link de reprodução deste filme.");
     return item;
   }
@@ -1207,31 +1222,32 @@
     finally{movieHomePromise=null;}
   }
   async function loadMovieCategory(category){
+    const categoryName=cleanCategory(category,false);
+    const key=norm(categoryName);
     if(state.movieCatalogLoaded){
-      const key=norm(category);
       return state.movies.filter(item=>norm(cleanCategory(item.group,false))===key);
     }
-    const cached=state.movieCategoryCache.get(category);
+    const cached=state.movieCategoryCache.get(categoryName);
     if(cached)return cached;
-    const pending=state.movieCategoryPromises.get(category);
+    const pending=state.movieCategoryPromises.get(categoryName);
     if(pending)return pending;
-    const definition=state.movieHome?.categories.find(item=>item.name===category||norm(item.name)===norm(category));
-    if(!definition?.file)throw new Error("Índice da categoria não encontrado: "+category);
+    const definition=state.movieHome?.categories.find(item=>norm(item.name)===key);
+    if(!definition?.file)throw new Error("Índice da categoria não encontrado: "+categoryName);
     const promise=(async()=>{
       const text=await fetchCatalogText("movies/categories/"+definition.file+".json.gz");
       const parsed=await runCatalogWorker("parseMovieCategory",text,()=>JSON.parse(text));
-      if(!Array.isArray(parsed))throw new Error("Índice inválido para a categoria "+category);
+      if(!Array.isArray(parsed))throw new Error("Índice inválido para a categoria "+categoryName);
       const items=parsed.map((item,index)=>({
         ...item,key:item.id,homeOnly:false,detailsLoaded:false,
         alternatives:[],catalogOrder:Number.isFinite(Number(item.catalogOrder))?Number(item.catalogOrder):index
       }));
       for(const item of items)state.movieById.set(item.id,item);
-      state.movieCategoryCache.set(category,items);
+      state.movieCategoryCache.set(categoryName,items);
       return items;
     })();
-    state.movieCategoryPromises.set(category,promise);
+    state.movieCategoryPromises.set(categoryName,promise);
     try{return await promise;}
-    finally{state.movieCategoryPromises.delete(category);}
+    finally{state.movieCategoryPromises.delete(categoryName);}
   }
   function populateMovieHomeFilters(){
     const home=state.movieHome;
