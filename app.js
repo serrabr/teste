@@ -166,8 +166,36 @@
     }
   }
 
+  async function fetchCatalogNetworkText(path, options = {}, versioned = true) {
+    const requestUrl = new URL(path, ROOT);
+    if (versioned) requestUrl.searchParams.set("v", cacheVersion);
+    const cacheMode = options.fresh ? "no-store" : versioned ? "force-cache" : "no-cache";
+    const response = await fetch(requestUrl.href, { cache: cacheMode });
+    if (!response.ok) throw new Error("Falha ao carregar " + path + " (" + response.status + ")");
+    if (path.endsWith(".gz")) {
+      if (typeof DecompressionStream === "undefined") throw new Error("Este navegador não oferece suporte à descompressão dos dados do catálogo.");
+      return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text();
+    }
+    return response.text();
+  }
+
   async function fetchCatalogText(path, options = {}) {
-    await initCatalogCache();
+    const initPromise = initCatalogCache();
+    // A versão do cache pode ser consultada em paralelo com o primeiro arquivo.
+    // Se demorar, faz a primeira leitura com revalidação HTTP e segue sem esperar.
+    const versionReady = await Promise.race([
+      initPromise.then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false), 120))
+    ]);
+    if (!versionReady) {
+      const text = await fetchCatalogNetworkText(path, options, false);
+      void initPromise.then(async () => {
+        const lateDb = await openCatalogDB();
+        if (lateDb) void saveCatalogCache(lateDb, path, text);
+      });
+      return text;
+    }
+
     const dbPromise = openCatalogDB();
     const db = await Promise.race([
       dbPromise,
@@ -191,17 +219,7 @@
         console.warn("Falha ao consultar cache; buscando o arquivo na rede.", error);
       }
     }
-    const requestUrl = new URL(path, ROOT);
-    requestUrl.searchParams.set("v", cacheVersion);
-    const response = await fetch(requestUrl.href, { cache: options.fresh ? "no-store" : "force-cache" });
-    if (!response.ok) throw new Error("Falha ao carregar " + path + " (" + response.status + ")");
-    let text;
-    if (path.endsWith(".gz")) {
-      if (typeof DecompressionStream === "undefined") throw new Error("Este navegador não oferece suporte à descompressão dos dados do catálogo.");
-      text = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text();
-    } else {
-      text = await response.text();
-    }
+    const text = await fetchCatalogNetworkText(path, options, true);
     if (db) void saveCatalogCache(db, path, text);
     else void dbPromise.then(lateDb => { if (lateDb) void saveCatalogCache(lateDb, path, text); });
     return text;
@@ -2701,7 +2719,7 @@
     $("#load-status").textContent="Preparando catálogo…";
     $("#hero").hidden=false;
     bindHeroCarousel();
-    await initCatalogCache();
+    void initCatalogCache();
     const evaluationPromise=loadMovieEvaluation();
     const movieHeroPromise=loadMovieHeroTitles();
     const rankingPromise=loadMovieRanking();
