@@ -877,14 +877,7 @@
   function populateFilters(items,isSeries){
     if(state.view==="live"){state.category="";state.year="";return;}
     const categoryItems=state.view==="series"?items.filter(x=>!isSeriesNovel(x)&&!isTurkishCategory(x)):items.filter(x=>!isTurkishCategory(x));
-    const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))].sort((a,b)=>{
-      if(isSeries&&state.view==="series"){
-        const ra=seriesCategoryRank.get(norm(a)),rb=seriesCategoryRank.get(norm(b));
-        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a.localeCompare(b,"pt-BR");
-      }
-      if(state.view==="movies")return compareMovieCategories(a,b);
-      return a.localeCompare(b,"pt-BR");
-    });
+    const categories=[...new Set(categoryItems.map(x=>cleanCategory(x.group,isSeries)))];
     const years=[...new Set(items.map(x=>yearOf(x,isSeries)).filter(Boolean))].sort((a,b)=>+b-+a);
     const cat=$("#category-filter"),yr=$("#year-filter");
     const oldCat=state.category,oldYear=state.year;
@@ -960,14 +953,7 @@
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
     if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
     items.forEach(item=>{const name=cleanCategory(item.group,isSeries);if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(item);});
-    const shelves=[...buckets.entries()].sort((a,b)=>{
-      if(isSeries&&state.view==="series"){
-        const ra=seriesCategoryRank.get(norm(a[0])),rb=seriesCategoryRank.get(norm(b[0]));
-        if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a[0].localeCompare(b[0],"pt-BR");
-      }
-      if(state.view==="movies")return compareMovieCategories(a[0],b[0]);
-      return a[0].localeCompare(b[0],"pt-BR");
-    });let index=0;
+    const shelves=[...buckets.entries()];let index=0;
     root.innerHTML="";
     function appendBatch(){
       if(token!==shelfRenderToken)return;
@@ -975,7 +961,6 @@
       for(;index<end;index++){
         const [name,list]=shelves[index];
         if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
-        else if(state.view==="movies")sortMovieShelfItems(list);
         const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
