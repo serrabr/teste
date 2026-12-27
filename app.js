@@ -847,7 +847,7 @@
         const candidates=state.movies.filter(item=>{
           const identity=item.id||item.key||item.title;
           if(used.has(identity))return false;
-          const catalogYear=String(yearOf(item,false)||"");
+          const catalogYear=String(metadata(item,false).year||item.m3uYear||extractM3UYear(item.title)||"");
           return (!catalogYear||catalogYear==="2026")&&similarMovieTitle(item.title,entry.title);
         });
         if(!candidates.length)continue;
