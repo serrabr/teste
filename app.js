@@ -287,15 +287,10 @@
   }
   const isSeriesView = (view=state.view) => view==="series" || view==="novelas";
   const isNovelCategory = item => norm(cleanCategory(item.group,true)).startsWith("novel");
-  const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Brasil Paralelo","Globoplay","Paramount+","Crunchyroll","HBO Max","Discovery+","Hulu","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Star+","Outras Plataformas","Outras Produtoras","Séries","Gerais","Doramas","Animes | A-Z","Mexicanas","Indianas","Portuguesas","Documentário","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Especiais | Futebol Retrô","Especiais | Karaoke","Legendados","Outros"];
+  const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Globoplay","Paramount+","HBO Max","Star+","Discovery+","Crunchyroll","Universal+","Lionsgate+","AMC+","Hulu","Claro Video","Pluto TV","DirecTV","SBT","Brasil Paralelo","Doramas","Mexicanas","Indianas","Portuguesas","Animes | A-Z","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Legendados","Legendadas","Documentário","Outras Plataformas","Outras Produtoras","Gerais","Séries","Especiais | Futebol Retrô","Especiais | Karaoke","Outros"];
   const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
-  const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Cinema","Ação","Aventura","Ficção científica","Fantasia","Suspense","Terror","Drama","Comédia","Romance","Animação","Família","Natal","Heróis","Guerra","Crime","Mistério","Documentário","Musical","Faroeste","Clássicos","Nacionais","Internacionais","Asiáticos","Outros"];
+  const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Ação","Aventura","Ficção científica","Suspense","Terror","Comédia","Drama","Animação","Fantasia","Romance","Família","Nacionais","Documentário","Crime","Mistério","Guerra","Faroeste","Clássicos","Infantis","DC","Marvel","Harry Potter","ReelShort","Doramas Curtos","Cinema TV","Religiosos","Música","História","Coletâneas","Legendados","4K","Natal","Outros"];
   const movieCategoryRank = new Map(movieCategoryOrder.map((name,index)=>[norm(name),index]));
-  const compareMovieCategories = (a,b) => {
-    const ra=movieCategoryRank.get(norm(a)),rb=movieCategoryRank.get(norm(b));
-    if(ra!==undefined||rb!==undefined)return (ra??9999)-(rb??9999) || a.localeCompare(b,"pt-BR");
-    return a.localeCompare(b,"pt-BR");
-  };
   const isSeriesNovel = item => isNovelCategory(item);
   const isTurkishCategory = item => norm(cleanCategory(item.group,true)).includes("turc");
   const visibleSeriesItems = items => state.view==="novelas"
@@ -953,13 +948,16 @@
     const root=$("#shelves"),buckets=new Map(),token=++shelfRenderToken;
     if(isSeries&&state.view==="series")items=items.filter(x=>!isSeriesNovel(x));
     items.forEach(item=>{const name=cleanCategory(item.group,isSeries);if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(item);});
-    const shelves=[...buckets.entries()];let index=0;
+    const categoryRank=state.view==="movies"?movieCategoryRank:(isSeries?seriesCategoryRank:null);
+    const shelves=[...buckets.entries()].map((entry,position)=>({...{entry,position},rank:categoryRank?.get(norm(entry[0]))??Number.MAX_SAFE_INTEGER}));
+    if(categoryRank)shelves.sort((a,b)=>a.rank-b.rank||a.position-b.position);
+    const orderedShelves=shelves.map(item=>item.entry);let index=0;
     root.innerHTML="";
     function appendBatch(){
       if(token!==shelfRenderToken)return;
-      const fragment=document.createDocumentFragment(),end=Math.min(index+3,shelves.length);
+      const fragment=document.createDocumentFragment(),end=Math.min(index+3,orderedShelves.length);
       for(;index<end;index++){
-        const [name,list]=shelves[index];
+        const [name,list]=orderedShelves[index];
         if(state.view==="movies"&&name==="Lançamentos 2026")list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
         const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
@@ -970,7 +968,7 @@
         });
       }
       root.appendChild(fragment);
-      if(index<shelves.length)requestAnimationFrame(appendBatch);
+      if(index<orderedShelves.length)requestAnimationFrame(appendBatch);
     }
     appendBatch();
   }
