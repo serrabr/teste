@@ -627,7 +627,10 @@
     }
     return null;
   }
-  function poster(item){return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";}
+  function poster(item){
+    if(norm(cleanCategory(item.group,false))==="doramas curtos")return new URL("../dorama.png",ROOT).href;
+    return item.logo||"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";
+  }
   function yearOf(item,isSeries){return metadata(item,isSeries).year||item.m3uYear||extractM3UYear(item.title)||"";}
   function ratingOf(item,isSeries){return metadata(item,isSeries).rating||item.rating||"";}
   function cleanCategory(group,isSeries){
