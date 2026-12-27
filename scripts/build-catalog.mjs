@@ -119,20 +119,30 @@ function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFil
  const rank=new Map(MOVIE_CATEGORY_ORDER.map((name,index)=>[norm(name),index]));
  const categories=[...buckets.entries()].map(([name,items],position)=>({name,count:items.length,position,rank:rank.get(norm(name))??Number.MAX_SAFE_INTEGER}));
  categories.sort((a,b)=>a.rank-b.rank||a.position-b.position);
+ const usedFiles=new Set();
+ for(const category of categories){
+  const base=norm(category.name).replace(/\\s+/g,"-")||"outros";
+  let file=base,suffix=2;
+  while(usedFiles.has(file))file=base+"-"+suffix++;
+  usedFiles.add(file);category.file=file;
+ }
  const record=(row,withSynopsis=false)=>({
   id:row.item.id,title:row.item.title,logo:row.item.logo||"",
   group:row.item.group,m3uYear:row.year,rating:row.rating,
   genres:row.item.genres||"",shard:row.item.shard,catalogOrder:row.catalogOrder,
   ...(withSynopsis?{synopsis:getMeta(movieMeta,row.item.title).synopsis||""}:{})
  });
- const shelves=categories.map(category=>{
+ const categoryData=categories.map(category=>{
   const ordered=buckets.get(category.name).slice().sort((a,b)=>
    (Number(b.year)||0)-(Number(a.year)||0)||
    (Number(b.rating)||0)-(Number(a.rating)||0)||
    a.catalogOrder-b.catalogOrder
   );
-  return {name:category.name,count:category.count,items:ordered.slice(0,8).map(record)};
+  return {name:category.name,count:category.count,file:category.file,items:ordered.map(record)};
  });
+ const shelves=categoryData.map(category=>({
+  name:category.name,count:category.count,items:category.items.slice(0,8)
+ }));
  const slugs=new Set(heroAssetFiles.filter(name=>/^.+_2026_3x1\.jpg$/i.test(name)).map(name=>name.replace(/_2026_3x1\.jpg$/i,"")));
  const heroEntries=[];
  for(const line of heroText.split(/\r?\n/)){
@@ -148,7 +158,7 @@ function buildMovieHomeIndex(movies,rankingText,launchText,heroText,heroAssetFil
   candidates.sort((a,b)=>Number(movieKey(b.item.title)===movieKey(entry.title))-Number(movieKey(a.item.title)===movieKey(entry.title))||a.catalogOrder-b.catalogOrder);
   if(candidates.length){heroItems.push(record(candidates[0],true));usedHero.add(candidates[0].item.id);}
  }
- return {total:movies.length,categories:categories.map(({name,count})=>({name,count})),years:[...years].sort((a,b)=>Number(b)-Number(a)),shelves,heroItems};
+ return {total:movies.length,categories:categoryData.map(({name,count,file})=>({name,count,file})),years:[...years].sort((a,b)=>Number(b)-Number(a)),shelves,heroItems,categoryData};
 }
 function buildMovieRanking(text){
  const output=[];
@@ -210,7 +220,11 @@ await gzip("movies/index.txt.gz",movieIndex.join("\n")+"\n");
 await gzip("movies/ranking.txt.gz",buildMovieRanking(movieRankingText));
 const movieHeroAssetFiles=await readdir(join(ROOT,"Logo Filmes 2026"));
 const movieHomeIndex=buildMovieHomeIndex(movies,movieRankingText,movieLaunchText,movieHeroText,movieHeroAssetFiles,movieMeta);
-await gzip("movies/home.json.gz",JSON.stringify(movieHomeIndex));
+const {categoryData:movieCategoryData,...movieHomeManifest}=movieHomeIndex;
+await gzip("movies/home.json.gz",JSON.stringify(movieHomeManifest));
+for(const category of movieCategoryData){
+ await gzip("movies/categories/"+category.file+".json.gz",JSON.stringify(category.items));
+}
 
 const logoText=await source("series_logos.txt"),logos=new Map();
 for(const line of logoText.split(/\r?\n/)){const p=line.indexOf("\t");if(p<0)continue;const raw=line.slice(0,p).replace(/^#+/,"").trim(),url=line.slice(p+1).trim();if(!raw||!/^https?:\/\//i.test(url))continue;const base=raw.replace(/\s+S\d{1,2}E\d{1,3}\b.*$/i,"").trim(),key=norm(base);if(key&&!logos.has(key))logos.set(key,url);}
