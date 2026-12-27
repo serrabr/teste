@@ -1179,7 +1179,11 @@
       const data=JSON.parse(text);
       const homeItems=new Map();
       const materialize=item=>{
-        if(homeItems.has(item.id))return homeItems.get(item.id);
+        if(homeItems.has(item.id)){
+          const existing=homeItems.get(item.id);
+          if(item.synopsis&&!existing.synopsis)existing.synopsis=item.synopsis;
+          return existing;
+        }
         const value={...item,key:item.id,homeOnly:true,detailsLoaded:false,alternatives:[]};
         homeItems.set(item.id,value);
         return value;
