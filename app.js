@@ -1451,7 +1451,7 @@
         const isChannel=/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[0-9]+\.ts$/i.test(source.pathname);
         if(isVod||isChannel)return ENCONTREAQUIX_PLAYER_PROXY+source.pathname+source.search;
       }
-      if(source.hostname==="z.newlive.cfd"&&/^\/(?:movie|series)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv|avi)$/i.test(source.pathname)){
+      if(source.hostname==="z.newlive.cfd"&&/^\/movie\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv|avi)$/i.test(source.pathname)){
         return ZNEWLIVE_PLAYER_PROXY+source.pathname+source.search;
       }
     }catch{}
