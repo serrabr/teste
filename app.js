@@ -1451,7 +1451,7 @@
         const isChannel=/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[0-9]+\.ts$/i.test(source.pathname);
         if(isVod||isChannel)return ENCONTREAQUIX_PLAYER_PROXY+source.pathname+source.search;
       }
-      if(source.hostname==="z.newlive.cfd"&&/^\/movie\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv|avi)$/i.test(source.pathname)){
+      if(source.hostname==="z.newlive.cfd"&&/^\/(?:movie|series)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(?:mp4|mkv|avi)$/i.test(source.pathname)){
         return ZNEWLIVE_PLAYER_PROXY+source.pathname+source.search;
       }
     }catch{}
@@ -1662,12 +1662,19 @@
   function canOfferExternalEpisode(url,queue,index){
     const kind=activeProgress?.kind;
     const episode=Array.isArray(queue)&&index>=0&&index<queue.length?queue[index]:null;
-    // A elegibilidade é por episódio: alternativas em outra temporada não bloqueiam este link único.
-    return /z\.newlive/i.test(String(url||""))
-      && (kind==="series"||kind==="novelas")
-      && !!episode
-      && String(episode.url||"")===String(url||"")
-      && (!Array.isArray(episode.alternatives)||episode.alternatives.length===0);
+    if(!/z\.newlive/i.test(String(url||""))||(kind!=="series"&&kind!=="novelas")||!episode)return false;
+    const availableUrls=[String(episode.url||""),...(Array.isArray(episode.alternatives)?episode.alternatives.map(source=>String(source?.url||"")):[])];
+    return availableUrls.includes(String(url||""));
+  }
+  function offerFailedEpisodeSource(queue,index){
+    if(activeProgress?.kind!=="series"&&activeProgress?.kind!=="novelas")return false;
+    const eligible=sourceAlternatives.filter(source=>canOfferExternalEpisode(source?.url,queue,index));
+    if(!eligible.length)return false;
+    const currentUrl=String(activeProgress?.url||"");
+    const selected=eligible.find(source=>String(source.url||"")===currentUrl)||eligible[eligible.length-1];
+    sourceStatus("O player interno não conseguiu iniciar as fontes deste episódio. Você pode tentar abrir a fonte Z.NEWLive diretamente.");
+    offerExternalPlayback(selected.url,queue,index);
+    return true;
   }
   function canOfferExternalMovie(url){
     if(activeProgress?.kind!=="movies"||state.view!=="movies"||sourceAlternatives.length!==0||!/z\.newlive/i.test(String(url||"")))return false;
@@ -1884,7 +1891,12 @@
       clearTimeout(sourceTimer);
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível reproduzir esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies"||activeProgress?.kind==="series"||activeProgress?.kind==="novelas")toggleMovieSourcePanel(true);}
+      else{
+        if(!offerFailedEpisodeSource(episodeQueue,episodeIndex)){
+          sourceStatus("Não foi possível reproduzir esta versão. Escolha outra fonte.");
+          if(activeProgress?.kind==="movies"||activeProgress?.kind==="series"||activeProgress?.kind==="novelas")toggleMovieSourcePanel(true);
+        }
+      }
     };
     video.onplaying=()=>{
       if(token!==sourceToken)return;
@@ -1896,7 +1908,12 @@
       if(token!==sourceToken||!video.paused&&!video.error)return;
       const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
       if(next>=0)tryMovieSource(next,true);
-      else{sourceStatus("Não foi possível iniciar esta versão. Escolha outra fonte.");if(activeProgress?.kind==="movies"||activeProgress?.kind==="series"||activeProgress?.kind==="novelas")toggleMovieSourcePanel(true);}
+      else{
+        if(!offerFailedEpisodeSource(episodeQueue,episodeIndex)){
+          sourceStatus("Não foi possível iniciar esta versão. Escolha outra fonte.");
+          if(activeProgress?.kind==="movies"||activeProgress?.kind==="series"||activeProgress?.kind==="novelas")toggleMovieSourcePanel(true);
+        }
+      }
     },12000);
     setVideoSource(item.url);
   }
