@@ -1054,17 +1054,13 @@
   function sortMovieShelfItems(items){
     if(state.view!=="movies")return items;
     items.sort((a,b)=>{
-      const rankA=movieEvaluationOf(a),rankB=movieEvaluationOf(b);
-      // A sequência global do arquivo é o primeiro critério.
-      if(rankA&&rankB&&rankA.order!==rankB.order)return rankA.order-rankB.order;
-      if(rankA&&!rankB)return -1;
-      if(rankB&&!rankA)return 1;
-      // Para títulos sem posição na lista (ou em caso de empate), usar somente
-      // ano e nota fornecidos pelo índice de detalhes.txt.
-      const metaA=metadata(a,false),metaB=metadata(b,false);
-      const yearA=Number(metaA.year)||0,yearB=Number(metaB.year)||0;
-      const ratingA=Number(metaA.rating)||0,ratingB=Number(metaB.rating)||0;
-      return (yearB-yearA)||(ratingB-ratingA)||a.title.localeCompare(b.title,"pt-BR");
+      const yearA=Number(yearOf(a,false))||0;
+      const yearB=Number(yearOf(b,false))||0;
+      const ratingA=Number(ratingOf(a,false))||0;
+      const ratingB=Number(ratingOf(b,false))||0;
+      // Primeiro os lançamentos mais recentes; no mesmo ano, a maior nota TMDB.
+      // Em caso de empate, mantém a ordem original do catálogo (sort estável).
+      return (yearB-yearA)||(ratingB-ratingA);
     });
     return items;
   }
@@ -1082,18 +1078,7 @@
       const fragment=document.createDocumentFragment(),end=Math.min(index+3,orderedShelves.length);
       for(;index<end;index++){
         const [name,list]=orderedShelves[index];
-        if(state.view==="movies"&&state.movieRanking.size){
-          list.sort((a,b)=>{
-            const rankA=movieShelfRankingOf(a,name),rankB=movieShelfRankingOf(b,name);
-            if(rankA!==null&&rankB!==null)return rankA-rankB;
-            if(rankA!==null)return -1;
-            if(rankB!==null)return 1;
-            if(name==="Lançamentos 2026")return (b.launch2026Date||"").localeCompare(a.launch2026Date||"");
-            return 0;
-          });
-        }else if(state.view==="movies"&&name==="Lançamentos 2026"){
-          list.sort((a,b)=>(b.launch2026Date||"").localeCompare(a.launch2026Date||""));
-        }
+        if(state.view==="movies")sortMovieShelfItems(list);
         const visible=rotatedCategoryItems(list,name),shelf=document.createElement("section");
         shelf.className="shelf category-shelf"+(state.view==="live"?" live-shelf":"");
         shelf.innerHTML='<div class="shelf-head"><div><h3 class="shelf-title">'+esc(name)+'</h3><span class="shelf-count">'+list.length+' títulos</span></div><button class="see-all" data-category="'+esc(name)+'">Ver todos <span>→</span></button></div><div class="card-row category-cards">'+visible.map(x=>makeCard(x,isSeries)).join("")+'</div>';
