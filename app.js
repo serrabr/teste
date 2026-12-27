@@ -244,6 +244,7 @@
   let heroTimer=null;
   let heroView="";
   let heroPaused=false;
+  let movieHeroTitles=[];
   let seriesHeroTitles=[];
   let novelHeroTitles=[];
   const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -432,7 +433,7 @@
   }
   async function loadMovieEvaluation(){
     try{
-      const response=await fetch(new URL("./Avalia%C3%A7%C3%A3o.txt",document.baseURI),{cache:"no-store"});
+      const response=await fetch(ROOT+"Avalia%C3%A7%C3%A3o.txt",{cache:"no-store"});
       if(!response.ok)throw new Error("Arquivo Avaliação.txt indisponível");
       const text=(await response.text()).replace(/^\uFEFF/,"");
       const rank=new Map();
@@ -807,25 +808,43 @@
     try{novelHeroTitles=await loadHeroTitleList("Logo%20Novelas/Lista%20novelas.txt");}
     catch(error){novelHeroTitles=[];console.warn("Lista de destaques de novelas indisponível.",error);}
   }
-  function heroItemsFromTitleList(entries,items,folder){
+  async function loadMovieHeroTitles(){
+    try{
+      const entries=await loadHeroTitleList("catalog/Avalia%C3%A7%C3%A3o.txt");
+      movieHeroTitles=entries.filter(entry=>
+        entry.year===2026&&movieHero2026Assets.has(heroAssetSlug(entry.title))
+      );
+    }catch(error){
+      movieHeroTitles=[];
+      console.warn("Lista de destaques de filmes indisponível.",error);
+    }
+  }
+  function heroItemsFromTitleList(entries,items,folder,isSeries=true){
     const selected=[],used=new Set();
+    const itemYear=item=>{
+      const meta=metadata(item,isSeries);
+      return Number(isSeries
+        ?yearOf(item,true)
+        :(meta.year||item.m3uYear||extractM3UYear(item.title)))||0;
+    };
     for(const entry of entries){
       const expected=evaluationKey(entry.title);
       const candidates=items.filter(item=>{
         const identity=item.id||item.key||item.title;
         if(used.has(identity))return false;
-        const meta=metadata(item,true);
+        const meta=metadata(item,isSeries);
         const names=[item.title,item.base,meta.entry,meta.title].filter(Boolean);
         const titleMatches=names.some(name=>{
           const key=evaluationKey(name);
           return key===expected||similarMovieTitle(name,entry.title);
         });
-        return titleMatches;
+        const catalogYear=itemYear(item);
+        return titleMatches&&(isSeries||!catalogYear||catalogYear===entry.year);
       });
       if(!candidates.length)continue;
       candidates.sort((a,b)=>{
-        const yearA=Number(yearOf(a,true))===entry.year?1:0;
-        const yearB=Number(yearOf(b,true))===entry.year?1:0;
+        const yearA=itemYear(a)===entry.year?1:0;
+        const yearB=itemYear(b)===entry.year?1:0;
         const exactA=[a.title,a.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
         const exactB=[b.title,b.base].some(name=>name&&evaluationKey(name)===expected)?1:0;
         return (exactB-exactA)||(yearB-yearA);
@@ -840,25 +859,12 @@
   }
   function heroItemsForView(){
     if(state.view==="movies"){
-      const ranked=[...state.movieEvaluation.values()].filter(entry=>entry.year===2026).sort((a,b)=>a.order-b.order);
-      const selected=[],used=new Set();
-      for(const entry of ranked){
-        const slug=evaluationKey(entry.title).replace(/\s+/g,"-");
-        if(!movieHero2026Assets.has(slug))continue;
-        const candidates=state.movies.filter(item=>{
-          const identity=item.id||item.key||item.title;
-          if(used.has(identity))return false;
-          const catalogYear=String(metadata(item,false).year||item.m3uYear||extractM3UYear(item.title)||"");
-          return (!catalogYear||catalogYear==="2026")&&similarMovieTitle(item.title,entry.title);
-        });
-        if(!candidates.length)continue;
-        candidates.sort((a,b)=>(movieMatchKey(b.title)===movieMatchKey(entry.title)?1:0)-(movieMatchKey(a.title)===movieMatchKey(entry.title)?1:0));
-        const item=candidates[0],identity=item.id||item.key||item.title;
-        used.add(identity);
-        item.heroImage=new URL("./Logo%20Filmes%202026/"+slug+"_2026_3x1.jpg",document.baseURI).href;
-        selected.push(item);
-      }
-      return selected;
+      return heroItemsFromTitleList(
+        movieHeroTitles,
+        state.movies,
+        "Logo%20Filmes%202026",
+        false
+      );
     }
     if(isSeriesView()){
       let items=visibleSeriesItems(state.seriesIndex||[]);
@@ -2661,6 +2667,7 @@
     await initCatalogCache();
     movieMetaIndexPromise=loadMeta("metadata/movies/index.txt",state.movieMeta);
     const evaluationPromise=loadMovieEvaluation();
+    const movieHeroPromise=loadMovieHeroTitles();
     const rankingPromise=loadMovieRanking();
     const catalogPromise=loadMoviesCatalog();
     const launchPromise=catalogPromise.then(()=>loadMovieLaunches()).then(()=>{
@@ -2672,7 +2679,7 @@
     populateFilters(state.movies,false);
     render();refreshHeroCarousel(true);
     $("#load-status").textContent="";
-    Promise.all([movieMetaIndexPromise,evaluationPromise,launchPromise,rankingPromise]).then(()=>{
+    Promise.all([movieMetaIndexPromise,evaluationPromise,movieHeroPromise,launchPromise,rankingPromise]).then(()=>{
       if(state.view==="movies"){
         state.sortedCache.movies=null;
         populateFilters(state.movies,false);
