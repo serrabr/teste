@@ -2207,6 +2207,12 @@
     $("#source-previous").disabled=sourceIndex<=0;
     $("#source-next").disabled=sourceIndex>=total-1;
   }
+  function nextForwardUntriedSource(){
+    for(let index=sourceIndex+1;index<sourceAlternatives.length;index++){
+      if(!sourceAttempted.has(index))return index;
+    }
+    return -1;
+  }
   function tryMovieSource(index,automatic=false){
     if(index<0||index>=sourceAlternatives.length)return;
     clearTimeout(sourceTimer);
@@ -2220,7 +2226,7 @@
     video.onerror=()=>{
       if(token!==sourceToken)return;
       clearTimeout(sourceTimer);
-      const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
+      const next=nextForwardUntriedSource();
       if(next>=0)tryMovieSource(next,true);
       else{
         if(!offerFailedEpisodeSource(episodeQueue,episodeIndex)){
@@ -2237,7 +2243,7 @@
     };
     sourceTimer=setTimeout(()=>{
       if(token!==sourceToken||!video.paused&&!video.error)return;
-      const next=sourceAlternatives.findIndex((_,i)=>!sourceAttempted.has(i));
+      const next=nextForwardUntriedSource();
       if(next>=0)tryMovieSource(next,true);
       else{
         if(!offerFailedEpisodeSource(episodeQueue,episodeIndex)){
