@@ -2277,3 +2277,68 @@ body.account-modal-open{overflow:hidden}
 @keyframes accountFade{from{opacity:0}to{opacity:1}}
 @keyframes accountRise{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){.account-trigger{width:29px;height:29px;flex-basis:29px;font-size:17px}.account-dialog{padding:31px 22px 20px;border-radius:14px}.account-heading h2{font-size:22px}.account-menu{right:-2px;width:min(220px,calc(100vw - 32px))}}
+
+
+/* FILMY — feedback de cadastro, confirmação de e-mail e processamento */
+.account-spinner{
+  display:inline-block;width:14px;height:14px;flex:0 0 14px;
+  border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;vertical-align:-2px;
+  animation:accountSpin .7s linear infinite;
+}
+.account-submit.is-loading{display:flex;align-items:center;justify-content:center;gap:9px}
+.account-result{display:flex;flex-direction:column;align-items:center;text-align:center}
+.account-result-icon{
+  display:grid;place-items:center;width:58px;height:58px;margin:3px 0 17px;
+  border:1px solid rgba(233,184,75,.34);border-radius:50%;
+  background:rgba(233,184,75,.11);color:#f0c96f;font-size:27px;
+}
+.account-result h2{
+  margin:9px 0 9px;color:#fff;
+  font:700 23px Manrope,sans-serif;letter-spacing:-.45px;
+}
+.account-result-description{
+  max-width:330px;margin:0;color:#c9bfbb;
+  font:400 12px/1.65 'DM Sans',sans-serif;
+}
+.account-result-label{
+  margin:20px 0 6px;color:#a99e99;
+  font:700 9px 'DM Sans',sans-serif;letter-spacing:1.5px;
+}
+.account-result-email{
+  max-width:100%;margin:0;padding:10px 13px;overflow-wrap:anywhere;
+  border:1px solid #ffffff1b;border-radius:8px;background:#17131388;
+  color:#f7e5b7;font:600 12px 'DM Sans',sans-serif;
+}
+.account-result-hint{
+  margin:15px 0 0;color:#a99e99;
+  font:400 11px/1.6 'DM Sans',sans-serif;
+}
+.account-mail-link{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;
+  margin-top:19px;padding:10px 14px;border:1px solid #f2c85e;border-radius:8px;
+  background:#e9b84b;color:#28211d;text-decoration:none;
+  font:700 12px 'DM Sans',sans-serif;transition:filter .2s,transform .2s;
+}
+.account-mail-link:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.account-resend,.account-result-back{
+  width:100%;min-height:39px;margin-top:10px;padding:8px 12px;
+  border:1px solid #ffffff20;border-radius:8px;background:#ffffff0b;
+  color:#e9c56f;font:600 11px 'DM Sans',sans-serif;cursor:pointer;
+  transition:background .2s,border-color .2s;
+}
+.account-resend:hover,.account-result-back:hover{background:#ffffff13;border-color:#ffffff35}
+.account-resend:disabled{opacity:.52;cursor:wait}
+.account-result-back{margin-top:9px;color:#c9bfbb}
+.account-status:empty{visibility:hidden}
+@keyframes accountSpin{to{transform:rotate(360deg)}}
+@media(max-width:600px){
+  .account-result-icon{width:52px;height:52px;margin:1px 0 15px;font-size:24px}
+  .account-result h2{font-size:21px}
+  .account-result-description{font-size:11px}
+  .account-result-hint{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .account-spinner{animation-duration:1.8s}
+  .account-mail-link,.account-resend,.account-result-back{transition:none}
+}
