@@ -51,7 +51,7 @@
   }
   function update(userData){
     user=userData||null;trigger.classList.toggle("is-authenticated",!!user);trigger.textContent=user?(user.email||"U").trim().charAt(0).toUpperCase():"♙";trigger.title=user?.email||"Entrar ou criar conta";trigger.setAttribute("aria-label",user?"Abrir menu da conta":"Entrar ou criar conta");
-    const menu=$("#account-menu");menu.hidden=!user;menu.querySelector(".account-menu-email").textContent=user?.email||"";
+    const menu=$("#account-menu");menu.hidden=true;menu.querySelector(".account-menu-email").textContent=user?.email||"";
   }
   trigger.addEventListener("click",()=>{if(!client){open();message("Serviço de contas indisponível no momento.",true);return;}if(user){const menu=$("#account-menu");menu.hidden=!menu.hidden;}else open();});
   $("#account-menu-profile").addEventListener("click",()=>{ $("#account-menu").hidden=true;mode="profile";render();modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("account-modal-open");});
