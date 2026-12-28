@@ -2240,3 +2240,40 @@
   .live-epg-title{font-size:9px}
   .live-epg-times{font-size:7.5px}
 }
+
+/* Conta FILMY — autenticação opcional */
+.top-actions{position:relative}
+.account-trigger{width:34px;height:34px;flex:0 0 34px;border:1px solid #ffffff2b;border-radius:50%;display:grid;place-items:center;background:#ffffff10;color:#eee3de;font:600 19px 'DM Sans';cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.account-trigger:hover,.account-trigger.is-authenticated{background:#e9b84b;color:#28211d;border-color:#e9b84b}
+.account-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:30;width:220px;padding:10px;border:1px solid #ffffff20;border-radius:12px;background:#292322;box-shadow:0 18px 45px #0008}
+.account-menu[hidden]{display:none}
+.account-menu-email{display:block;padding:8px 9px 12px;color:#cfc4c0;font-size:11px;overflow-wrap:anywhere;border-bottom:1px solid #ffffff16}
+.account-menu button{display:block;width:100%;padding:10px 9px;border:0;border-radius:7px;background:transparent;color:#f4ece8;text-align:left;font:500 12px 'DM Sans';cursor:pointer}
+.account-menu button:hover{background:#ffffff12}
+.account-backdrop{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:#100d0de0;backdrop-filter:blur(9px)}
+.account-backdrop.open{display:flex;animation:accountFade .18s ease-out}
+.account-dialog{position:relative;width:min(420px,100%);max-height:min(90vh,680px);overflow:auto;padding:34px 30px 24px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#302827,#211d1d 72%);box-shadow:0 28px 90px #0009;color:#fff;animation:accountRise .22s ease-out}
+.account-close{position:absolute;right:13px;top:12px;width:31px;height:31px;border:1px solid #ffffff18;border-radius:50%;background:#ffffff0b;color:#e9dfdb;font-size:23px;line-height:1;cursor:pointer}
+.account-heading{text-align:center;margin:0 0 23px}
+.account-kicker{color:#e9b84b;font-size:9px;font-weight:700;letter-spacing:2px}
+.account-heading h2{margin:10px 0 7px;font:700 24px Manrope,sans-serif;letter-spacing:-.5px}
+.account-heading p{margin:0;color:#bdb2ae;font-size:12px;line-height:1.55}
+.account-form{display:flex;flex-direction:column;gap:9px}
+.account-form label{margin-top:4px;color:#d7ceca;font-size:11px;font-weight:600}
+.account-form input{width:100%;height:43px;padding:0 13px;border:1px solid #ffffff20;border-radius:8px;outline:none;background:#17131380;color:#fff;font:13px 'DM Sans'}
+.account-form input:focus{border-color:#e9b84b88;box-shadow:0 0 0 3px #e9b84b18}
+.account-form input::placeholder{color:#827875}
+.account-submit{width:100%;min-height:43px;margin-top:9px;border:1px solid #f2c85e;border-radius:8px;background:#e9b84b;color:#28211d;font:700 12px 'DM Sans';cursor:pointer;transition:filter .2s,transform .2s}
+.account-submit:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.account-submit:disabled{opacity:.65;cursor:wait;transform:none}
+.account-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 9px;margin-top:18px;color:#a99e99;font-size:11px}
+.account-links button{padding:3px 0;border:0;background:none;color:#e9c56f;font:600 11px 'DM Sans';cursor:pointer}
+.account-links button:hover{text-decoration:underline}
+.account-status{min-height:18px;margin:15px 0 0;color:#a9cda9;text-align:center;font-size:11px;line-height:1.5}
+.account-status.is-error{color:#f0a29a}
+.account-status.is-success{color:#a9cda9}
+.account-profile-note{margin:0 0 15px;color:#c7bcba;text-align:center;font-size:12px;line-height:1.6}
+body.account-modal-open{overflow:hidden}
+@keyframes accountFade{from{opacity:0}to{opacity:1}}
+@keyframes accountRise{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.account-trigger{width:29px;height:29px;flex-basis:29px;font-size:17px}.account-dialog{padding:31px 22px 20px;border-radius:14px}.account-heading h2{font-size:22px}.account-menu{right:-2px;width:min(220px,calc(100vw - 32px))}}
