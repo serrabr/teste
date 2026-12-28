@@ -43,13 +43,26 @@
 
   function friendlyError(error, action) {
     const original = String(error?.message || "").toLowerCase();
+    const code = String(error?.code || error?.errorCode || "").toLowerCase();
+    const statusCode = Number(error?.status || error?.statusCode || 0);
+
+    // O Supabase diferencia a cota de envio de e-mails do limite por IP.
+    // O projeto FILMY ainda usa o SMTP padrão, cuja cota é compartilhada.
+    if (code === "over_email_send_rate_limit" || original.includes("email rate limit exceeded")) {
+      return "O serviço de e-mail do FILMY atingiu o limite temporário de envios do projeto. Isso não é um bloqueio da sua conta nem do seu IP. Aguarde um pouco e tente novamente mais tarde.";
+    }
+    if (code === "over_request_rate_limit") {
+      return "Muitas solicitações foram feitas por esta conexão. Aguarde alguns minutos e tente novamente.";
+    }
 
     if (original.includes("invalid login credentials")) return "E-mail ou senha incorretos. Confira os dados ou recupere sua senha.";
     if (original.includes("email not confirmed")) return "Seu e-mail ainda não foi confirmado. Confira a mensagem enviada pelo FILMY.";
     if (original.includes("user already registered") || original.includes("already been registered")) return "Este endereço pode já ter uma conta. Tente entrar ou recuperar sua senha.";
     if (original.includes("password") && (original.includes("at least") || original.includes("characters") || original.includes("weak"))) return "A senha precisa ter pelo menos 8 caracteres.";
     if (original.includes("email") && (original.includes("invalid") || original.includes("valid"))) return "Confira se o endereço de e-mail foi digitado corretamente.";
-    if (original.includes("rate limit") || original.includes("too many requests") || original.includes("too many")) return "Muitas tentativas em pouco tempo. Aguarde um pouco e tente novamente.";
+    if (statusCode === 429 || original.includes("rate limit") || original.includes("too many requests") || original.includes("too many")) {
+      return "Não foi possível concluir por causa de um limite temporário de segurança. Aguarde um pouco e tente novamente.";
+    }
     if (original.includes("fetch") || original.includes("network") || original.includes("failed to fetch")) return "Não foi possível conectar ao serviço. Verifique sua internet e tente novamente.";
 
     if (action === "signup") return "Não foi possível criar sua conta agora. Confira os dados e tente novamente.";
