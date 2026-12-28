@@ -27,6 +27,7 @@ jobs:
       - name: Validar JavaScript
         run: |
           node --check app.js
+          node --check auth.js
           node --check epg.js
           node --check catalog-worker.js
           node --check scripts/build-catalog.mjs
@@ -42,7 +43,7 @@ jobs:
       - name: Preparar arquivos do site
         run: |
           mkdir -p public
-          cp index.html styles.css app.js epg.js epg-map.json catalog-worker.js dorama.png public/
+          cp index.html styles.css app.js auth.js epg.js epg-map.json catalog-worker.js dorama.png public/
           cp -R "Logo Filmes 2026" public/
           cp -R "Logo Series 2026" "Logo Novelas" public/
           node scripts/build-catalog.mjs
@@ -51,6 +52,8 @@ jobs:
         with:
           path: "./public"
           name: github-pages-${{ github.run_attempt }}
+      - name: Aguardar disponibilização do artefato
+        run: sleep 5
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
