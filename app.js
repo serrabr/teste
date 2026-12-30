@@ -768,7 +768,12 @@
         ["infantil | 7 a 15 anos","Infantil"],
         ["desenhos | retro","Infantil"],
         ["especiais | futebol retro","Especiais"],
-        ["especiais | karaoke","Especiais"]
+        ["especiais | karaoke","Especiais"],
+        ["amc+","Gerais"],
+        ["documentario","Gerais"],
+        ["pluto tv","Gerais"],
+        ["universal+","Gerais"],
+        ["lionsgate+","Gerais"]
       ]);
       return seriesAliases.get(key)||name;
     }
