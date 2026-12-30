@@ -365,7 +365,7 @@
     const category=norm(cleanCategory(item.group,true));
     return category.startsWith("novel") || ["mexicanas","indianas","portuguesas"].includes(category);
   };
-  const seriesCategoryOrder = ["Netflix","Amazon Prime","Disney+","Max","Apple TV+","Globoplay","Paramount+","HBO Max","Star+","Discovery+","Crunchyroll","Universal+","Lionsgate+","AMC+","Hulu","Claro Video","Pluto TV","DirecTV","SBT","Brasil Paralelo","Doramas","Mexicanas","Indianas","Portuguesas","Animes | A-Z","Desenhos | Retrô","Infantil | 2 a 6 Anos","Infantil | 7 a 15 Anos","Infantil | Bebês","Legendados","Legendadas","Documentário","Outras Plataformas","Outras Produtoras","Gerais","Séries","Especiais | Futebol Retrô","Especiais | Karaoke","Outros"];
+  const seriesCategoryOrder = ["Netflix","Prime Video","Disney+","Max","Apple TV+","Globoplay","Paramount+","Discovery+","Animes","Universal+","Lionsgate+","AMC+","Claro Video","Pluto TV","DirecTV","SBT","Brasil Paralelo","Doramas","Infantil","Legendadas","Documentário","Outras Plataformas","Gerais","Séries","Especiais"];
   const seriesCategoryRank = new Map(seriesCategoryOrder.map((name,index)=>[norm(name),index]));
   const movieCategoryOrder = ["Lançamentos 2026","Mais Pedidos","Ação","Aventura","Ficção científica","Suspense","Terror","Comédia","Drama","Animação","Fantasia","Romance","Família","Nacionais","Documentário","Crime","Mistério","Guerra","Faroeste","Clássicos","Infantis","DC","Marvel","Harry Potter","ReelShort","Doramas Curtos","Cinema TV","Religiosos","Música","História","Coletâneas","Legendados","4K","Natal","Outros"];
   const movieCategoryRank = new Map(movieCategoryOrder.map((name,index)=>[norm(name),index]));
@@ -750,8 +750,28 @@
   }
   function cleanCategory(group,isSeries){
     const name=(group||"Outros").replace(/^(Filmes|Séries)\s*\|\s*/i,"").trim()||"Outros";
-    if(isSeries)return name;
     const key=norm(name);
+    if(isSeries){
+      const seriesAliases=new Map([
+        ["hbo max","Max"],
+        ["amazon prime","Prime Video"],
+        ["star+","Disney+"],
+        ["hulu","Disney+"],
+        ["funimation","Animes"],
+        ["crunchyroll","Animes"],
+        ["animes | a-z","Animes"],
+        ["legendados","Legendadas"],
+        ["outras produtoras","Outras Plataformas"],
+        ["outros","Outras Plataformas"],
+        ["infantil | bebes","Infantil"],
+        ["infantil | 2 a 6 anos","Infantil"],
+        ["infantil | 7 a 15 anos","Infantil"],
+        ["desenhos | retro","Infantil"],
+        ["especiais | futebol retro","Especiais"],
+        ["especiais | karaoke","Especiais"]
+      ]);
+      return seriesAliases.get(key)||name;
+    }
     const aliases=new Map([
       ["nacional","Nacionais"],
       ["especial de natal","Natal"],
