@@ -769,11 +769,11 @@
         ["desenhos | retro","Infantil"],
         ["especiais | futebol retro","Especiais"],
         ["especiais | karaoke","Especiais"],
-        ["amc+","Gerais"],
+        ["amc","Gerais"],
         ["documentario","Gerais"],
         ["pluto tv","Gerais"],
-        ["universal+","Gerais"],
-        ["lionsgate+","Gerais"]
+        ["universal","Gerais"],
+        ["lionsgate","Gerais"]
       ]);
       return seriesAliases.get(key)||name;
     }
