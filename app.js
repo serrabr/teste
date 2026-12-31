@@ -774,8 +774,9 @@
         ["documentario","Gerais"],
         ["pluto tv","Gerais"],
         ["universal","Gerais"],
-        ["lionsgate","Gerais"]
-      ]);
+        ["lionsgate","Gerais"],
+        ["legendadas","Gerais"]
+      ].map(([alias,category])=>[norm(alias),category]));
       return seriesAliases.get(key)||name;
     }
     const aliases=new Map([
